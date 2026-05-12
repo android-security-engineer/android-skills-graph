@@ -13,7 +13,6 @@
     <modules>
         <module>graph-model</module>
         <module>graph-store</module>
-        <module>skill-importer</module>
         <module>web-server</module>
     </modules>
 
