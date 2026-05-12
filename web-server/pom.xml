@@ -13,6 +13,7 @@
     <dependencies>
         <dependency><groupId>com.skillsgraph</groupId><artifactId>graph-model</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>com.skillsgraph</groupId><artifactId>graph-store</artifactId><version>${project.version}</version></dependency>
+        <dependency><groupId>com.skillsgraph</groupId><artifactId>skill-importer</artifactId><version>${project.version}</version></dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
