@@ -6,6 +6,23 @@ spring:
     multipart:
       max-file-size: ${MAX_FILE_SIZE:50MB}
       max-request-size: ${MAX_FILE_SIZE:50MB}
+  datasource:
+    url: ${MYSQL_URI:jdbc:mysql://localhost:3306/skillsgraph?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
 
 neo4j:
   uri: ${NEO4J_URI:bolt://localhost:7687}
