@@ -2,7 +2,6 @@ package com.codegraph.web.controller;
 
 import com.codegraph.store.GraphStore;
 import com.codegraph.web.exception.GraphExceptionHandler;
-import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -32,14 +31,12 @@ class GraphControllerTest {
         MockitoAnnotations.openMocks(this);
         GraphController controller = new GraphController(repository);
 
-        // Set up validation with MethodValidationPostProcessor so @Validated + @Min/@Max works
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         MethodValidationPostProcessor processor = new MethodValidationPostProcessor();
         processor.setValidator(validator);
         processor.afterPropertiesSet();
 
-        // Create a validated proxy of the controller
         Object validatedController = processor.postProcessAfterInitialization(controller, "graphController");
 
         mockMvc = MockMvcBuilders.standaloneSetup(validatedController)
@@ -53,8 +50,8 @@ class GraphControllerTest {
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("totalNodes", 100);
         stats.put("totalEdges", 250);
-        stats.put("nodesByType", Map.of("SmaliClass", 20, "SmaliMethod", 80));
-        stats.put("edgesByType", Map.of("INVOKE", 200, "CONTAINS", 50));
+        stats.put("nodesByType", Map.of("Skill", 20, "Tool", 80));
+        stats.put("edgesByType", Map.of("DEPENDS_ON", 200, "COMPLEMENTS", 50));
         when(repository.getStats(null)).thenReturn(stats);
 
         mockMvc.perform(get("/api/v1/graph/stats"))
@@ -67,7 +64,7 @@ class GraphControllerTest {
 
     @Test
     void getNode_existingId_returnsNode() throws Exception {
-        Map<String, Object> node = Map.of("id", "node-1", "name", "MainActivity", "type", "SmaliClass");
+        Map<String, Object> node = Map.of("id", "node-1", "name", "CodeReviewSkill", "type", "Skill");
         when(repository.findNodeById("node-1")).thenReturn(Optional.of(node));
 
         mockMvc.perform(get("/api/v1/graph/nodes/detail").param("id", "node-1"))
@@ -91,7 +88,6 @@ class GraphControllerTest {
         Map<String, Object> pathData = new LinkedHashMap<>();
         pathData.put("nodes", List.of());
         pathData.put("edges", List.of());
-        pathData.put("found", false);
         when(repository.findShortestPath("a", "b", null)).thenReturn(pathData);
 
         mockMvc.perform(get("/api/v1/graph/nodes/path")
@@ -106,20 +102,20 @@ class GraphControllerTest {
         Map<String, Object> chain = new LinkedHashMap<>();
         chain.put("nodes", List.of());
         chain.put("edges", List.of());
-        when(repository.findCallChain("method-1", 5, null, null)).thenReturn(chain);
+        when(repository.findCallChain("skill-1", 5, null, null)).thenReturn(chain);
 
-        mockMvc.perform(get("/api/v1/graph/nodes/callchain").param("id", "method-1"))
+        mockMvc.perform(get("/api/v1/graph/nodes/callchain").param("id", "skill-1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
     }
 
     @Test
     void search_returnsResults() throws Exception {
-        when(repository.searchNodes("Login", 20, null)).thenReturn(List.of(
-                Map.of("id", "n1", "name", "LoginActivity", "type", "SmaliClass")
+        when(repository.searchNodes("Review", 20, null)).thenReturn(List.of(
+                Map.of("id", "n1", "name", "CodeReviewSkill", "type", "Skill")
         ));
 
-        mockMvc.perform(get("/api/v1/graph/search").param("q", "Login"))
+        mockMvc.perform(get("/api/v1/graph/search").param("q", "Review"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.total").value(1));
@@ -130,9 +126,9 @@ class GraphControllerTest {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("strings", List.of());
         result.put("total", 0L);
-        when(repository.searchStrings("https", null, 50, 0)).thenReturn(result);
+        when(repository.searchStrings("config", null, 50, 0)).thenReturn(result);
 
-        mockMvc.perform(get("/api/v1/graph/strings").param("query", "https"))
+        mockMvc.perform(get("/api/v1/graph/strings").param("query", "config"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
     }
@@ -142,24 +138,14 @@ class GraphControllerTest {
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("totalNodes", 100);
         stats.put("totalEdges", 250);
-        stats.put("nodesByType", Map.of("SmaliClass", 20));
-        stats.put("edgesByType", Map.of("INVOKE", 200));
+        stats.put("nodesByType", Map.of("Skill", 20));
+        stats.put("edgesByType", Map.of("DEPENDS_ON", 200));
         when(repository.getStats(null)).thenReturn(stats);
 
         mockMvc.perform(get("/api/v1/graph/stats").param("summaryOnly", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalNodes").value(100))
                 .andExpect(jsonPath("$.data.totalEdges").value(250));
-    }
-
-    @Test
-    void getPermissionAnalysis_splitsIds() throws Exception {
-        Map<String, Object> result = Map.of("findings", List.of(), "uniquePermissions", List.of(), "totalPermissions", 0);
-        when(repository.analyzePermissions(anyList(), eq(null))).thenReturn(result);
-
-        mockMvc.perform(get("/api/v1/graph/chain/permissions").param("ids", "a,b,c"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
     }
 
     @Test
@@ -206,27 +192,6 @@ class GraphControllerTest {
     }
 
     @Test
-    void getEntryPoints_returnsEntryPointData() throws Exception {
-        Map<String, Object> ep = Map.of("entryPoints", List.of(), "totalEntryPoints", 0, "launcherCount", 0, "countByType", Map.of());
-        when(repository.findEntryPoints(null)).thenReturn(ep);
-
-        mockMvc.perform(get("/api/v1/graph/entrypoints"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
-    }
-
-    @Test
-    void getSecurityAssessment_returnsAssessmentData() throws Exception {
-        Map<String, Object> sec = Map.of("findings", List.of(), "riskLevel", "clean", "totalFindings", 0);
-        when(repository.assessSecurity(null)).thenReturn(sec);
-
-        mockMvc.perform(get("/api/v1/graph/security/assessment"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.riskLevel").value("clean"));
-    }
-
-    @Test
     void clearGraph_returnsOk() throws Exception {
         doNothing().when(repository).clearAll();
 
@@ -258,18 +223,6 @@ class GraphControllerTest {
     }
 
     @Test
-    void getScope_returnsScope() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("node", Map.of("id", "n1", "name", "TestClass"));
-        data.put("summary", "TestClass has 5 methods");
-        when(repository.findNodeScope("n1", null)).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/nodes/scope").param("id", "n1"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.node.id").value("n1"));
-    }
-
-    @Test
     void getReachability_returnsPaths() throws Exception {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("paths", List.of());
@@ -281,87 +234,6 @@ class GraphControllerTest {
                 .param("sourceId", "s1").param("targetId", "t1"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.totalPaths").value(0));
-    }
-
-    @Test
-    void getSemantics_returnsChain() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("chain", List.of());
-        data.put("tags", List.of("network"));
-        data.put("riskLevel", "low");
-        data.put("totalNodes", 0);
-        data.put("summary", "Semantic analysis complete");
-        when(repository.analyzeChainSemantics("n1", 5, null)).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/nodes/semantics").param("id", "n1"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.tags").isArray());
-    }
-
-    @Test
-    void getStringBackrefs_returnsMethods() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("methods", List.of());
-        data.put("total", 0);
-        data.put("summary", "No methods found");
-        when(repository.findStringBackrefs("https://example.com", null)).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/strings/backref").param("value", "https://example.com"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.total").value(0));
-    }
-
-    @Test
-    void searchStrings_returnsStrings_new() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("strings", List.of());
-        data.put("total", 0);
-        when(repository.searchStrings("password", null, 50, 0)).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/strings").param("query", "password"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.total").value(0));
-    }
-
-    @Test
-    void getSecurityAssessment_returnsAssessment() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("findings", List.of());
-        data.put("riskLevel", "clean");
-        data.put("totalFindings", 0);
-        data.put("summary", "No issues found");
-        when(repository.assessSecurity(null)).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/security/assessment"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.riskLevel").value("clean"));
-    }
-
-    @Test
-    void getEntryPoints_returnsEntryPoints() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("entryPoints", List.of());
-        data.put("totalEntryPoints", 0);
-        data.put("summary", "No entry points");
-        when(repository.findEntryPoints(null)).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/entrypoints"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.totalEntryPoints").value(0));
-    }
-
-    @Test
-    void getPermissionAnalysis_returnsPermissions() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("findings", List.of());
-        data.put("uniquePermissions", List.of());
-        data.put("riskLevel", "low");
-        data.put("summary", "No permissions");
-        when(repository.analyzePermissions(anyList(), eq(null))).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/chain/permissions").param("ids", "n1,n2"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.riskLevel").value("low"));
     }
 
     @Test
@@ -377,31 +249,15 @@ class GraphControllerTest {
     }
 
     @Test
-    void traceDataFlow_returnsFlows() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("flows", List.of());
-        data.put("totalFlows", 0);
-        data.put("fieldName", "token");
-        data.put("summary", "No flows found");
-        when(repository.traceDataFlow("n1", "token", 5, null)).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/dataflow")
-                .param("sourceId", "n1").param("fieldName", "token"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.totalFlows").value(0));
-    }
-
-    @Test
     void findNodesPaged_returnsPagedNodes() throws Exception {
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("nodes", List.of(Map.of("id", "n1", "name", "MethodA", "type", "SmaliMethod")));
+        data.put("nodes", List.of(Map.of("id", "n1", "name", "SkillA", "type", "Skill")));
         data.put("total", 1);
-        when(repository.findNodesPaged("SmaliMethod", "DEX", "Method", null, 20, 0)).thenReturn(data);
+        when(repository.findNodesPaged("Skill", null, "Skill", null, 20, 0)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/graph/nodes")
-                .param("type", "SmaliMethod")
-                .param("layer", "DEX")
-                .param("search", "Method"))
+                .param("type", "Skill")
+                .param("search", "Skill"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.total").value(1))
@@ -411,7 +267,7 @@ class GraphControllerTest {
     @Test
     void getCallers_returnsCallers() throws Exception {
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("nodes", List.of(Map.of("id", "c1", "name", "CallerMethod")));
+        data.put("nodes", List.of(Map.of("id", "c1", "name", "CallerSkill")));
         data.put("edges", List.of());
         data.put("summary", "1 caller found");
         when(repository.findCallers("n1", 3, null, null)).thenReturn(data);
@@ -473,40 +329,6 @@ class GraphControllerTest {
     }
 
     @Test
-    void getCrossProjectDiff_returnsDiff() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("added", List.of(Map.of("id", "a1")));
-        data.put("removed", List.of(Map.of("id", "r1")));
-        data.put("common", List.of());
-        data.put("totalAdded", 1);
-        data.put("totalRemoved", 1);
-        data.put("summary", "Diff complete");
-        when(repository.findCrossProjectDiff("proj-a", "proj-b")).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/diff")
-                .param("projectA", "proj-a")
-                .param("projectB", "proj-b"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
-            .andExpect(jsonPath("$.data.totalAdded").value(1))
-            .andExpect(jsonPath("$.data.totalRemoved").value(1));
-    }
-
-    @Test
-    void detectFrameworkPatterns_returnsFrameworks() throws Exception {
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("frameworks", List.of(Map.of("name", "OkHttp")));
-        data.put("totalFrameworks", 1);
-        data.put("summary", "1 framework detected");
-        when(repository.detectFrameworkPatterns(null)).thenReturn(data);
-
-        mockMvc.perform(get("/api/v1/graph/patterns/detect"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
-            .andExpect(jsonPath("$.data.totalFrameworks").value(1));
-    }
-
-    @Test
     void findCallChain_depthExceedsMax_returns400() throws Exception {
         mockMvc.perform(get("/api/v1/graph/nodes/callchain")
                 .param("id", "test-id")
@@ -534,5 +356,110 @@ class GraphControllerTest {
         mockMvc.perform(get("/api/v1/graph/nodes")
                 .param("offset", "-5"))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getSkillDependencies_returnsDependencies() throws Exception {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("nodes", List.of());
+        data.put("edges", List.of());
+        data.put("totalDependencies", 0);
+        data.put("summary", "No dependencies");
+        when(repository.findSkillDependencies("skill-1", 3)).thenReturn(data);
+
+        mockMvc.perform(get("/api/v1/graph/skills/skill-1/dependencies"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void getSkillConflicts_returnsConflicts() throws Exception {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("conflicts", List.of());
+        data.put("total", 0L);
+        data.put("summary", "No conflicts");
+        when(repository.findSkillConflicts("skill-1")).thenReturn(data);
+
+        mockMvc.perform(get("/api/v1/graph/skills/skill-1/conflicts"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void getSkillComplements_returnsComplements() throws Exception {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("complements", List.of());
+        data.put("total", 0L);
+        data.put("summary", "No complements");
+        when(repository.findSkillComplements("skill-1")).thenReturn(data);
+
+        mockMvc.perform(get("/api/v1/graph/skills/skill-1/complements"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void getSkillCoverage_returnsCoverage() throws Exception {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("skills", List.of());
+        data.put("totalSkills", 0);
+        data.put("summary", "No skills");
+        when(repository.analyzeSkillCoverage(null)).thenReturn(data);
+
+        mockMvc.perform(get("/api/v1/graph/skills/coverage"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void getSkillsByCategory_returnsSkills() throws Exception {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("skills", List.of());
+        data.put("category", "testing");
+        data.put("total", 0);
+        when(repository.findSkillsByCategory("testing", null)).thenReturn(data);
+
+        mockMvc.perform(get("/api/v1/graph/skills/category/testing"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void getSkillImpact_returnsImpact() throws Exception {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("affectedByType", List.of());
+        data.put("totalAffectedNodes", 0);
+        data.put("riskLevel", "low");
+        when(repository.findSkillImpact("skill-1", 3)).thenReturn(data);
+
+        mockMvc.perform(get("/api/v1/graph/skills/skill-1/impact"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void getSkillSubstitutes_returnsSubstitutes() throws Exception {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("substitutes", List.of());
+        data.put("sharedParents", List.of());
+        data.put("total", 0L);
+        when(repository.findSkillSubstitutes("skill-1")).thenReturn(data);
+
+        mockMvc.perform(get("/api/v1/graph/skills/skill-1/substitutes"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void getSkillGraph_returnsGraphAnalysis() throws Exception {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("totalNodes", 10);
+        data.put("totalEdges", 5);
+        data.put("categories", Map.of("testing", 3L));
+        when(repository.analyzeSkillGraph(null)).thenReturn(data);
+
+        mockMvc.perform(get("/api/v1/graph/skills/graph"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
     }
 }

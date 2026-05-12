@@ -1,0 +1,143 @@
+[
+  {
+    "id": "code-review",
+    "name": "Code Review",
+    "description": "Automated code review with best practices analysis",
+    "category": "development",
+    "version": "2.1.0",
+    "trigger_pattern": "/review",
+    "author": "skills-team",
+    "capabilities": ["static-analysis", "pattern-detection", "suggestion-generation"],
+    "parameters": [
+      {
+        "name": "severity",
+        "type": "string",
+        "required": false,
+        "default_value": "medium",
+        "description": "Minimum severity level to report"
+      },
+      {
+        "name": "language",
+        "type": "string",
+        "required": true,
+        "default_value": null,
+        "description": "Programming language to analyze"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "git-commit-smart",
+        "description": "Uses commit analysis for context",
+        "strength": "0.8"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "security-review",
+        "description": "Provides complementary analysis coverage",
+        "strength": "0.6"
+      }
+    ]
+  },
+  {
+    "id": "security-review",
+    "name": "Security Review",
+    "description": "Security vulnerability scanning and analysis",
+    "category": "security",
+    "version": "1.5.0",
+    "trigger_pattern": "/security-review",
+    "author": "security-team",
+    "capabilities": ["vulnerability-detection", "dependency-audit", "cve-lookup"],
+    "parameters": [
+      {
+        "name": "scan_depth",
+        "type": "string",
+        "required": false,
+        "default_value": "standard",
+        "description": "Depth of security scan"
+      }
+    ],
+    "relations": [
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "code-review",
+        "description": "Overlapping analysis may cause redundant suggestions",
+        "strength": "0.3"
+      }
+    ]
+  },
+  {
+    "id": "git-commit-smart",
+    "name": "Smart Git Commit",
+    "description": "Generates conventional commit messages from diffs",
+    "category": "development",
+    "version": "3.0.0",
+    "trigger_pattern": "/commit-smart",
+    "author": "devops-team",
+    "capabilities": ["diff-analysis", "message-generation", "convention-enforcement"],
+    "parameters": [
+      {
+        "name": "convention",
+        "type": "string",
+        "required": false,
+        "default_value": "conventional",
+        "description": "Commit message convention to follow"
+      },
+      {
+        "name": "scope",
+        "type": "string",
+        "required": false,
+        "default_value": null,
+        "description": "Optional scope for the commit"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "code-review",
+        "description": "Uses review context for better messages",
+        "strength": "0.5"
+      }
+    ]
+  },
+  {
+    "id": "frontend-design",
+    "name": "Frontend Design",
+    "description": "UI/UX design and component generation",
+    "category": "design",
+    "version": "1.2.0",
+    "trigger_pattern": "/frontend-design",
+    "author": "design-team",
+    "capabilities": ["component-generation", "css-generation", "layout-analysis"],
+    "parameters": [
+      {
+        "name": "framework",
+        "type": "string",
+        "required": true,
+        "default_value": null,
+        "description": "Frontend framework to target"
+      },
+      {
+        "name": "style_system",
+        "type": "string",
+        "required": false,
+        "default_value": "tailwind",
+        "description": "CSS style system to use"
+      }
+    ],
+    "relations": [
+      {
+        "type": "COMPLEMENTS",
+        "target": "code-review",
+        "description": "Design review complements code review",
+        "strength": "0.4"
+      },
+      {
+        "type": "DEPENDS_ON",
+        "target": "security-review",
+        "description": "Needs security check for generated code",
+        "strength": "0.2"
+      }
+    ]
+  }
+]

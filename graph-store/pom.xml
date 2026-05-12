@@ -4,13 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>com.codegraph</groupId>
-        <artifactId>code-graph</artifactId>
+        <groupId>com.skillsgraph</groupId>
+        <artifactId>skills-graph</artifactId>
         <version>0.1.0</version>
     </parent>
     <artifactId>graph-store</artifactId>
     <dependencies>
-        <dependency><groupId>com.codegraph</groupId><artifactId>graph-model</artifactId><version>${project.version}</version></dependency>
+        <dependency><groupId>com.skillsgraph</groupId><artifactId>graph-model</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>org.neo4j.driver</groupId><artifactId>neo4j-java-driver</artifactId></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId></dependency>
         <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>

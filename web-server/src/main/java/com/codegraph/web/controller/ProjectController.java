@@ -33,8 +33,8 @@ public class ProjectController {
     public ApiResponse<Map<String, Object>> createProject(@RequestBody Map<String, String> body) {
         try {
             String name = body.getOrDefault("name", "Untitled Project");
-            String apkName = body.getOrDefault("apkName", "");
-            Map<String, Object> project = repository.createProject(name, apkName);
+            String description = body.getOrDefault("description", "");
+            Map<String, Object> project = repository.createProject(name, description);
             return ApiResponse.ok(project);
         } catch (Exception e) {
             log.warn("Failed to create project: {}", e.getMessage());

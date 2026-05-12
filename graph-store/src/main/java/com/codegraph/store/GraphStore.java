@@ -4,9 +4,11 @@ import java.util.*;
 
 /**
  * Interface defining the graph query operations used by the web controller layer.
- * Extracted to enable easy mocking in unit tests without Mockito inline-agent requirements.
+ * Supports generic graph operations and Skill-specific knowledge graph queries.
  */
 public interface GraphStore {
+
+    // ==================== Generic Graph Operations ====================
 
     Map<String, Object> getStats(String projectId);
 
@@ -21,14 +23,6 @@ public interface GraphStore {
     Map<String, Object> findCallChain(String startNodeId, int maxDepth, List<String> edgeTypes, String projectId);
 
     Map<String, Object> findCallers(String nodeId, int maxDepth, List<String> edgeTypes, String projectId);
-
-    Map<String, Object> findStringBackrefs(String value, String projectId);
-
-    Map<String, Object> findNodeScope(String nodeId, String projectId);
-
-    Map<String, Object> analyzePermissions(List<String> nodeIds, String projectId);
-
-    Map<String, Object> analyzeChainSemantics(String startNodeId, int maxDepth, String projectId);
 
     Map<String, Object> findReachabilityPaths(String sourceId, String targetId, int maxDepth, String projectId);
 
@@ -48,57 +42,39 @@ public interface GraphStore {
 
     boolean annotateNode(String nodeId, String key, String value);
 
-    Map<String, Object> findEntryPoints(String projectId);
+    Map<String, Object> batchQuery(List<Map<String, Object>> queries);
 
-    Map<String, Object> assessSecurity(String projectId);
+    // ==================== Project CRUD ====================
 
-    Map<String, Object> detectFrameworkPatterns(String projectId);
+    Map<String, Object> createProject(String name, String description);
 
-    Map<String, Object> findCrossProjectDiff(String projectA, String projectB);
+    List<Map<String, Object>> listProjects();
 
-    Map<String, Object> traceDataFlow(String sourceNodeId, String fieldName, int maxDepth, String projectId);
+    Map<String, Object> getProject(String projectId);
 
-    // Round 18: Advanced RE chain analysis
-    Map<String, Object> traceTaintFlow(String sourceId, List<String> sinkTypes, int maxDepth, String projectId);
-    Map<String, Object> findClassHierarchy(String classId, String projectId);
-    Map<String, Object> findOverrideChain(String methodId, String projectId);
-    Map<String, Object> resolveVirtualDispatch(String methodId, String projectId);
-    Map<String, Object> analyzeIcc(String projectId);
-    Map<String, Object> findFeatureChain(String templateName, String projectId, int maxDepth);
-    Map<String, Object> analyzeObfuscation(String projectId);
-    Map<String, Object> inferNodePurpose(String nodeId, String projectId);
-    Map<String, Object> detectDeadCode(String projectId);
+    boolean deleteProject(String projectId);
 
-    // Round 19: Deep chain analysis
-    Map<String, Object> analyzeCryptoChains(String projectId);
-    Map<String, Object> analyzeNetworkEndpoints(String projectId);
-    Map<String, Object> semanticDiff(String projectA, String projectB);
-    Map<String, Object> generateAnalysisReport(String projectId);
+    // ==================== Data Import ====================
 
-    // Round 20: RE defense & attack surface
-    Map<String, Object> analyzeAntiRE(String projectId);
-    Map<String, Object> analyzeAttackSurface(String projectId);
-    Map<String, Object> analyzeStringIntelligence(String projectId, int limit);
+    int importNodes(List<com.codegraph.model.BaseNode> nodes, String projectId);
 
-    // Round 21: Malware config library
-    Map<String, Object> scanMalware(String projectId);
-    Map<String, Object> auditConfigSecurity(String projectId);
-    Map<String, Object> scanLibraryVulnerabilities(String projectId);
+    int importEdges(List<com.codegraph.model.edges.BaseEdge> edges, String projectId);
 
-    // Round 22: Secret similarity impact instruction
-    Map<String, Object> extractSecrets(String projectId);
-    Map<String, Object> detectCodeSimilarity(String projectId, double threshold);
-    Map<String, Object> analyzeImpact(String nodeId, String projectId, int maxDepth);
-    Map<String, Object> analyzeInstructionPatterns(String projectId);
+    // ==================== Skill-Specific Operations ====================
 
-    // Round 23: Background permission datastructure report
-    Map<String, Object> analyzeBackgroundTasks(String projectId);
-    Map<String, Object> analyzePermissionFlow(String projectId);
-    Map<String, Object> analyzeDataStructures(String projectId);
+    Map<String, Object> findSkillDependencies(String skillId, int maxDepth);
 
-    // Round 24: Resource JNI Manifest ControlFlow
-    Map<String, Object> analyzeResourceRefs(String projectId);
-    Map<String, Object> analyzeJniInteraction(String projectId);
-    Map<String, Object> analyzeManifestDeep(String projectId);
-    Map<String, Object> analyzeControlFlowFeatures(String projectId);
+    Map<String, Object> findSkillConflicts(String skillId);
+
+    Map<String, Object> findSkillComplements(String skillId);
+
+    Map<String, Object> analyzeSkillCoverage(String projectId);
+
+    Map<String, Object> findSkillsByCategory(String category, String projectId);
+
+    Map<String, Object> findSkillImpact(String skillId, int maxDepth);
+
+    Map<String, Object> findSkillSubstitutes(String skillId);
+
+    Map<String, Object> analyzeSkillGraph(String projectId);
 }
