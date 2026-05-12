@@ -1,6 +1,13 @@
 import axios from 'axios';
 import { message as antMessage } from 'antd';
-import type { ApiResponse, GraphStats, GraphNode, NeighborResult, Project, PagedNodesResult, StringSearchResult, ExportResult, CallersResult, StringBackrefResult, ScopeResult, ReachabilityResult, PermissionAnalysisResult, SemanticAnalysisResult, BatchQueryItem, BatchResult, EntryPointResult, ProjectDiffResult, SecurityAssessmentResult, PatternDetectionResult, DataFlowResult } from '../types';
+import type {
+  ApiResponse, GraphStats, GraphNode, NeighborResult, Project, PagedNodesResult,
+  StringSearchResult, ExportResult, CallersResult, StringBackrefResult, ScopeResult,
+  ReachabilityResult, BatchQueryItem, BatchResult, ProjectDiffResult,
+  SkillDependenciesResult, SkillConflictsResult, SkillComplementsResult,
+  SkillCoverageResult, SkillImpactResult, SkillSubstitutesResult,
+  SkillGraphAnalysis, ImportSkillsResult,
+} from '../types';
 
 const api = axios.create({
   baseURL: '/api/v1',
@@ -26,6 +33,8 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+// ==================== Graph API ====================
 
 export async function getGraphStats(projectId?: string, summaryOnly = false): Promise<GraphStats> {
   const res = await api.get<ApiResponse<GraphStats>>('/graph/stats', {
@@ -114,20 +123,6 @@ export async function getReachability(sourceId: string, targetId: string, maxDep
   return res.data.data;
 }
 
-export async function analyzePermissions(ids: string[], projectId?: string): Promise<PermissionAnalysisResult> {
-  const res = await api.get<ApiResponse<PermissionAnalysisResult>>('/graph/chain/permissions', {
-    params: { ids: ids.join(','), ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function analyzeChainSemantics(id: string, depth = 5, projectId?: string): Promise<SemanticAnalysisResult> {
-  const res = await api.get<ApiResponse<SemanticAnalysisResult>>('/graph/nodes/semantics', {
-    params: { id, depth, ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
 export async function batchQuery(queries: BatchQueryItem[]): Promise<BatchResult> {
   const res = await api.post<ApiResponse<BatchResult>>('/graph/batch', { queries });
   return res.data.data;
@@ -150,27 +145,6 @@ export async function findMethodPatterns(pattern: string, projectId?: string, li
 export async function exportGraph(format = 'json', projectId?: string, limit = 5000): Promise<ExportResult> {
   const res = await api.get<ApiResponse<ExportResult>>('/graph/export', {
     params: { format, ...(projectId ? { projectId } : {}), limit },
-  });
-  return res.data.data;
-}
-
-export async function uploadApk(file: File, projectName?: string): Promise<Record<string, unknown>> {
-  const formData = new FormData();
-  formData.append('file', file);
-  const res = await api.post<ApiResponse<Record<string, unknown>>>('/apk/upload', formData, {
-    params: projectName ? { projectName } : undefined,
-    headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 300000,
-  });
-  return res.data.data;
-}
-
-export async function uploadNative(file: File, soPath: string, arch = 'arm64'): Promise<Record<string, unknown>> {
-  const formData = new FormData();
-  formData.append('file', file);
-  const res = await api.post<ApiResponse<Record<string, unknown>>>('/apk/native/upload', formData, {
-    params: { soPath, arch },
-    headers: { 'Content-Type': 'multipart/form-data' },
   });
   return res.data.data;
 }
@@ -199,8 +173,8 @@ export async function listProjects(): Promise<Project[]> {
   return res.data.data;
 }
 
-export async function createProject(name: string, apkName?: string): Promise<Project> {
-  const res = await api.post<ApiResponse<Project>>('/projects', { name, apkName: apkName ?? '' });
+export async function createProject(name: string, sourceName?: string): Promise<Project> {
+  const res = await api.post<ApiResponse<Project>>('/projects', { name, sourceName: sourceName ?? '' });
   return res.data.data;
 }
 
@@ -214,13 +188,6 @@ export async function deleteProject(id: string): Promise<string> {
   return res.data.data;
 }
 
-export async function getEntryPoints(projectId?: string): Promise<EntryPointResult> {
-  const res = await api.get<ApiResponse<EntryPointResult>>('/graph/entrypoints', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
 export async function getCrossProjectDiff(projectA: string, projectB: string): Promise<ProjectDiffResult> {
   const res = await api.get<ApiResponse<ProjectDiffResult>>('/graph/diff', {
     params: { projectA, projectB },
@@ -228,237 +195,70 @@ export async function getCrossProjectDiff(projectA: string, projectB: string): P
   return res.data.data;
 }
 
-export async function getSecurityAssessment(projectId?: string): Promise<SecurityAssessmentResult> {
-  const res = await api.get<ApiResponse<SecurityAssessmentResult>>('/graph/security/assessment', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
+// ==================== Skill Knowledge Graph API ====================
 
-export async function detectFrameworkPatterns(projectId?: string): Promise<PatternDetectionResult> {
-  const res = await api.get<ApiResponse<PatternDetectionResult>>('/graph/patterns/detect', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function traceDataFlow(sourceId: string, fieldName: string, maxDepth = 5, projectId?: string): Promise<DataFlowResult> {
-  const res = await api.get<ApiResponse<DataFlowResult>>('/graph/dataflow', {
-    params: { sourceId, fieldName, maxDepth, ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function traceTaintFlow(sourceId: string, sinkTypes?: string[], maxDepth = 10, projectId?: string): Promise<Record<string, unknown>> {
-  const params: Record<string, unknown> = { sourceId, maxDepth, ...(projectId ? { projectId } : {}) };
-  if (sinkTypes && sinkTypes.length > 0) params.sinkTypes = sinkTypes.join(',');
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/taint', { params });
-  return res.data.data;
-}
-
-export async function getClassHierarchy(id: string, projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/hierarchy', {
-    params: { id, ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function getOverrideChain(methodId: string, projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/overrides', {
-    params: { methodId, ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function resolveVirtualDispatch(methodId: string, projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/dispatch', {
-    params: { methodId, ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function analyzeIcc(projectId: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/icc', {
+export async function importSkills(file: File, projectId: string): Promise<ImportSkillsResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await api.post<ApiResponse<ImportSkillsResult>>('/skills/import', formData, {
     params: { projectId },
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 300000,
   });
   return res.data.data;
 }
 
-export async function analyzeFeatureChain(template: string, projectId: string, maxDepth = 15): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>(`/graph/chains/${template}`, {
-    params: { projectId, maxDepth },
+export async function findSkillDependencies(skillId: string, maxDepth = 3, projectId?: string): Promise<SkillDependenciesResult> {
+  const res = await api.get<ApiResponse<SkillDependenciesResult>>('/skills/dependencies', {
+    params: { skillId, maxDepth, ...(projectId ? { projectId } : {}) },
   });
   return res.data.data;
 }
 
-export async function analyzeObfuscation(projectId: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/deobfuscation', {
-    params: { projectId },
+export async function findSkillConflicts(skillId: string, projectId?: string): Promise<SkillConflictsResult> {
+  const res = await api.get<ApiResponse<SkillConflictsResult>>('/skills/conflicts', {
+    params: { skillId, ...(projectId ? { projectId } : {}) },
   });
   return res.data.data;
 }
 
-export async function inferNodePurpose(id: string, projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/deobfuscation/infer', {
-    params: { id, ...(projectId ? { projectId } : {}) },
+export async function findSkillComplements(skillId: string, projectId?: string): Promise<SkillComplementsResult> {
+  const res = await api.get<ApiResponse<SkillComplementsResult>>('/skills/complements', {
+    params: { skillId, ...(projectId ? { projectId } : {}) },
   });
   return res.data.data;
 }
 
-export async function detectDeadCode(projectId: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/deadcode', {
-    params: { projectId },
-  });
-  return res.data.data;
-}
-
-// ==================== Round 19: Deep Chain Analysis ====================
-
-export async function analyzeCryptoChains(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/crypto/chain', {
+export async function analyzeSkillCoverage(projectId?: string): Promise<SkillCoverageResult> {
+  const res = await api.get<ApiResponse<SkillCoverageResult>>('/skills/coverage', {
     params: { ...(projectId ? { projectId } : {}) },
   });
   return res.data.data;
 }
 
-export async function analyzeNetworkEndpoints(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/network/endpoints', {
-    params: { ...(projectId ? { projectId } : {}) },
+export async function findSkillsByCategory(category: string, projectId?: string): Promise<GraphNode[]> {
+  const res = await api.get<ApiResponse<GraphNode[]>>('/skills/by-category', {
+    params: { category, ...(projectId ? { projectId } : {}) },
   });
   return res.data.data;
 }
 
-export async function generateAnalysisReport(projectId: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/report', {
-    params: { projectId },
-  });
-  return res.data.data;
-}
-
-// ==================== Round 20: RE Defense & Attack Surface ====================
-
-export async function analyzeAntiRE(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/anti-re', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function analyzeAttackSurface(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/attack-surface', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function analyzeStringIntelligence(projectId?: string, limit = 100): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/strings/intelligence', {
-    params: { ...(projectId ? { projectId } : {}), limit },
-  });
-  return res.data.data;
-}
-
-// ==================== Round 21: Malware Config Library ====================
-
-export async function scanMalware(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/malware/scan', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function auditConfigSecurity(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/config/security', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function scanLibraryVulnerabilities(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/libraries/vulnerabilities', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-// ==================== Round 22: Secret Similarity Impact Instruction ====================
-
-export async function extractSecrets(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/secrets/extract', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function detectCodeSimilarity(projectId?: string, threshold = 0.5): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/similarity/detect', {
-    params: { ...(projectId ? { projectId } : {}), threshold },
-  });
-  return res.data.data;
-}
-
-export async function analyzeImpact(nodeId: string, projectId?: string, maxDepth = 5): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>(`/graph/impact/${encodeURIComponent(nodeId)}`, {
+export async function findSkillImpact(skillId: string, projectId?: string, maxDepth = 3): Promise<SkillImpactResult> {
+  const res = await api.get<ApiResponse<SkillImpactResult>>(`/skills/impact/${encodeURIComponent(skillId)}`, {
     params: { ...(projectId ? { projectId } : {}), maxDepth },
   });
   return res.data.data;
 }
 
-export async function analyzeInstructionPatterns(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/instructions/patterns', {
-    params: { ...(projectId ? { projectId } : {}) },
+export async function findSkillSubstitutes(skillId: string, projectId?: string): Promise<SkillSubstitutesResult> {
+  const res = await api.get<ApiResponse<SkillSubstitutesResult>>('/skills/substitutes', {
+    params: { skillId, ...(projectId ? { projectId } : {}) },
   });
   return res.data.data;
 }
 
-// ==================== Round 23: Background Permission Datastructure Report ====================
-
-export async function analyzeBackgroundTasks(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/background/tasks', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function analyzePermissionFlow(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/permissions/flow', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function analyzeDataStructures(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/data/structures', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-// ==================== Round 24: Resource JNI Manifest ControlFlow ====================
-
-export async function analyzeResourceRefs(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/resource/refs', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function analyzeJniInteraction(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/jni/interaction', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function analyzeManifestDeep(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/manifest/deep', {
-    params: { ...(projectId ? { projectId } : {}) },
-  });
-  return res.data.data;
-}
-
-export async function analyzeControlFlowFeatures(projectId?: string): Promise<Record<string, unknown>> {
-  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/controlflow/features', {
+export async function analyzeSkillGraph(projectId?: string): Promise<SkillGraphAnalysis> {
+  const res = await api.get<ApiResponse<SkillGraphAnalysis>>('/skills/graph/analysis', {
     params: { ...(projectId ? { projectId } : {}) },
   });
   return res.data.data;

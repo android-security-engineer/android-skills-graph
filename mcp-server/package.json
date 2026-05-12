@@ -1,7 +1,7 @@
 {
-  "name": "code-graph-mcp-server",
+  "name": "skills-graph-mcp-server",
   "version": "1.0.0",
-  "description": "MCP Server for Code Graph - Android reverse engineering code knowledge graph",
+  "description": "MCP Server for Skills Knowledge Graph - skill dependency, conflict, complement, and coverage analysis",
   "type": "module",
   "scripts": {
     "build": "tsc",

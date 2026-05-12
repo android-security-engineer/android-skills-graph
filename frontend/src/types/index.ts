@@ -1,3 +1,5 @@
+// ==================== Core Graph Types ====================
+
 export interface GraphStats {
   totalNodes: number;
   totalEdges: number;
@@ -27,15 +29,6 @@ export interface NeighborResult {
   edges: GraphEdge[];
 }
 
-export interface ParseResult {
-  apkName: string;
-  filename: string;
-  totalNodes: number;
-  totalEdges: number;
-  nativeMethods: number;
-  projectId?: string;
-}
-
 export interface ApiResponse<T> {
   success: boolean;
   message: string | null;
@@ -47,24 +40,8 @@ export interface NodeTypeStat {
   count: number;
 }
 
-export interface Project {
-  id: string;
-  name: string;
-  apkName: string;
-  createdAt: string;
-  nodeCount: number;
-  edgeCount: number;
-  nodesByType?: NodeTypeStat[];
-  layers?: string[];
-}
-
 export interface PagedNodesResult {
   nodes: GraphNode[];
-  total: number;
-}
-
-export interface StringSearchResult {
-  strings: GraphNode[];
   total: number;
 }
 
@@ -102,37 +79,6 @@ export interface ReachabilityResult {
   summary: string;
 }
 
-export interface PermissionFinding {
-  nodeId: string;
-  nodeName: string;
-  nodeType: string;
-  permissions: string[];
-  matchedPattern: string;
-}
-
-export interface PermissionAnalysisResult {
-  findings: PermissionFinding[];
-  uniquePermissions: string[];
-  totalPermissions: number;
-  riskLevel: string;
-  summary: string;
-}
-
-export interface SemanticNode {
-  nodeId: string;
-  nodeName: string;
-  nodeType: string;
-  role: string;
-}
-
-export interface SemanticAnalysisResult {
-  chain: SemanticNode[];
-  tags: string[];
-  riskLevel: string;
-  totalNodes: number;
-  summary: string;
-}
-
 export interface BatchQueryItem {
   type: string;
   params: Record<string, unknown>;
@@ -145,28 +91,22 @@ export interface BatchResult {
 
 export type ViewMode = 'card' | 'list';
 
-/** User type placeholder — will be expanded when authentication is introduced */
+/** User type placeholder -- will be expanded when authentication is introduced */
 export interface User {
   id: string;
 }
 
-export interface EntryPoint {
+// ==================== Project Types ====================
+
+export interface Project {
   id: string;
   name: string;
-  type: string;
-  displayName?: string;
-  isLauncher?: boolean;
-  actions?: string[];
-  reachableCount: number;
-  reachable: { id: string; name: string; type: string }[];
-}
-
-export interface EntryPointResult {
-  entryPoints: EntryPoint[];
-  totalEntryPoints: number;
-  launcherCount: number;
-  countByType: Record<string, number>;
-  summary: string;
+  sourceName: string;
+  createdAt: string;
+  nodeCount: number;
+  edgeCount: number;
+  nodesByType?: NodeTypeStat[];
+  layers?: string[];
 }
 
 export interface ProjectDiffResult {
@@ -182,68 +122,182 @@ export interface ProjectDiffResult {
   summary: string;
 }
 
-export interface SecurityFinding {
-  nodeId: string;
-  nodeName: string;
-  nodeType: string;
-  patternId: string;
-  description: string;
-  severity: string;
-  confidence: string;
-  matchedKeywords: string[];
+// ==================== Search Types ====================
+
+export interface StringSearchResult {
+  strings: GraphNode[];
+  total: number;
 }
 
-export interface SecurityAssessmentResult {
-  findings: SecurityFinding[];
-  riskLevel: string;
-  highSeverityCount: number;
-  mediumSeverityCount: number;
-  totalFindings: number;
-  categories: string[];
-  totalScanned: number;
-  summary: string;
+// ==================== Skill Knowledge Graph Types ====================
+
+export type SkillNodeType = 'Skill' | 'Category' | 'Tool' | 'Concept' | 'Parameter';
+
+export interface SkillNode extends GraphNode {
+  type: 'Skill';
+  description?: string;
+  category?: string;
+  difficulty?: 'beginner' | 'intermediate' | 'advanced' | 'expert';
+  tags?: string[];
+  version?: string;
+  author?: string;
 }
 
-export interface FrameworkDetection {
-  frameworkId: string;
-  frameworkName: string;
-  category: string;
-  matchCount: number;
-  matchedNodes: { nodeId: string; nodeName: string; matchedSignature: string }[];
+export interface CategoryNode extends GraphNode {
+  type: 'Category';
+  description?: string;
+  parentCategory?: string;
+  skillCount?: number;
 }
 
-export interface PatternDetectionResult {
-  frameworks: FrameworkDetection[];
-  totalFrameworks: number;
-  categories: string[];
-  antiAnalysis: {
-    techniques: FrameworkDetection[];
-    totalTechniques: number;
-    hasAntiDebug: boolean;
-    hasAntiHook: boolean;
-    hasObfuscation: boolean;
-    protectionLevel: string;
-  };
-  summary: string;
+export interface ToolNode extends GraphNode {
+  type: 'Tool';
+  description?: string;
+  version?: string;
+  url?: string;
+  category?: string;
 }
 
-export interface DataFlowPath {
-  sourceName: string;
-  sourceType: string;
-  sourceId: string;
-  targetName: string;
-  targetType: string;
-  targetId: string;
-  edgeTypes: string[];
-  pathLength: number;
-  chain: { id: string; name: string; type: string }[];
+export interface ConceptNode extends GraphNode {
+  type: 'Concept';
+  description?: string;
+  domain?: string;
+  relatedConcepts?: string[];
 }
 
-export interface DataFlowResult {
-  flows: DataFlowPath[];
-  totalFlows: number;
-  fieldName: string;
+export interface ParameterNode extends GraphNode {
+  type: 'Parameter';
+  description?: string;
+  paramType?: string;
+  required?: boolean;
+  defaultValue?: string;
+}
+
+// ==================== Skill Relation Types ====================
+
+export type SkillRelationType =
+  | 'DEPENDS_ON'
+  | 'CONFLICTS_WITH'
+  | 'COMPLEMENTS'
+  | 'EXTENDS'
+  | 'USES_TOOL'
+  | 'BELONGS_TO'
+  | 'IMPLEMENTS'
+  | 'REQUIRES_PARAM';
+
+export interface SkillRelation extends GraphEdge {
+  type: SkillRelationType;
+  description?: string;
+  strength?: number;
+}
+
+// ==================== Skill API Result Types ====================
+
+export interface SkillDependency {
+  skillId: string;
+  skillName: string;
+  dependencyType: SkillRelationType;
+  depth: number;
+  path: string[];
+}
+
+export interface SkillDependenciesResult {
+  rootSkill: string;
+  dependencies: SkillDependency[];
+  totalDependencies: number;
   maxDepth: number;
-  uniqueTargets: number;
+  summary: string;
+}
+
+export interface SkillConflict {
+  skillA: string;
+  skillB: string;
+  conflictType: string;
+  description: string;
+  severity: 'low' | 'medium' | 'high';
+}
+
+export interface SkillConflictsResult {
+  conflicts: SkillConflict[];
+  totalConflicts: number;
+  highSeverityCount: number;
+  summary: string;
+}
+
+export interface SkillComplement {
+  skillId: string;
+  skillName: string;
+  complementType: string;
+  synergyScore: number;
+  description: string;
+}
+
+export interface SkillComplementsResult {
+  sourceSkill: string;
+  complements: SkillComplement[];
+  totalComplements: number;
+  summary: string;
+}
+
+export interface CategoryBreakdown {
+  category: string;
+  skillCount: number;
+  percentage: number;
+  avgDifficulty: string;
+  tools: string[];
+}
+
+export interface SkillCoverageResult {
+  totalSkills: number;
+  coveredCategories: number;
+  totalCategories: number;
+  coveragePercentage: number;
+  categories: CategoryBreakdown[];
+  gaps: string[];
+  summary: string;
+}
+
+export interface SkillImpactResult {
+  skillId: string;
+  skillName: string;
+  directlyAffected: number;
+  indirectlyAffected: number;
+  totalAffected: number;
+  affectedSkills: { id: string; name: string; relationType: string; distance: number }[];
+  summary: string;
+}
+
+export interface SkillSubstitute {
+  skillId: string;
+  skillName: string;
+  similarity: number;
+  sharedTools: string[];
+  sharedConcepts: string[];
+}
+
+export interface SkillSubstitutesResult {
+  sourceSkill: string;
+  substitutes: SkillSubstitute[];
+  totalSubstitutes: number;
+  summary: string;
+}
+
+export interface SkillGraphAnalysis {
+  totalNodes: number;
+  totalEdges: number;
+  avgConnectivity: number;
+  clusters: { id: string; name: string; size: number; skills: string[] }[];
+  centralSkills: { id: string; name: string; centrality: number }[];
+  orphanSkills: { id: string; name: string }[];
+  summary: string;
+}
+
+export interface ImportSkillsResult {
+  totalImported: number;
+  skillsCreated: number;
+  categoriesCreated: number;
+  toolsCreated: number;
+  edgesCreated: number;
+  projectId: string;
   summary: string;
 }
