@@ -1,0 +1,28 @@
+server:
+  port: ${SERVER_PORT:43230}
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:500MB}
+      max-request-size: ${MAX_REQUEST_SIZE:500MB}
+
+neo4j:
+  uri: ${NEO4J_URI:bolt://localhost:7687}
+  user: ${NEO4J_USER:neo4j}
+  password: ${NEO4J_PASSWORD:codegraph123}
+
+codegraph:
+  upload-dir: ${CODEGRAPH_UPLOAD_DIR:${user.dir}/uploads}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+logging:
+  level:
+    com.codegraph: ${LOG_LEVEL:INFO}

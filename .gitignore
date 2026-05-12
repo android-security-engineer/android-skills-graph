@@ -1,0 +1,13 @@
+target/
+*.class
+*.jar
+*.war
+.idea/
+*.iml
+.DS_Store
+neo4j-data/
+.env
+uploads/
+node_modules/
+frontend/dist/
+frontend/node_modules/

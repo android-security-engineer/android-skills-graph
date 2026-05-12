@@ -1,0 +1,13 @@
+node_modules
+frontend/node_modules
+.git
+target
+*.md
+docs
+.claude
+frontend/dist
+build/
+dependency-reduced-pom.xml
+*.log
+docs/
+!README.md
