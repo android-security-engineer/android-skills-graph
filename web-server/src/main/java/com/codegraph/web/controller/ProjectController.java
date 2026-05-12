@@ -1,72 +1,61 @@
 package com.codegraph.web.controller;
 
-import com.codegraph.store.GraphRepository;
+import com.codegraph.store.GraphStore;
 import com.codegraph.web.dto.ApiResponse;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.codegraph.web.entity.Project;
+import com.codegraph.web.repository.ProjectRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/projects")
+@Tag(name = "Projects", description = "Project management")
 public class ProjectController {
 
-    private static final Logger log = LoggerFactory.getLogger(ProjectController.class);
-    private final GraphRepository repository;
+    private final ProjectRepository projectRepository;
+    private final GraphStore repository;
 
-    public ProjectController(GraphRepository repository) {
+    public ProjectController(ProjectRepository projectRepository, GraphStore repository) {
+        this.projectRepository = projectRepository;
         this.repository = repository;
     }
 
     @GetMapping
-    public ApiResponse<List<Map<String, Object>>> listProjects() {
-        try {
-            return ApiResponse.ok(repository.listProjects());
-        } catch (Exception e) {
-            log.warn("Failed to list projects: {}", e.getMessage());
-            return ApiResponse.ok(List.of());
-        }
+    @Operation(summary = "List all projects")
+    public ResponseEntity<ApiResponse<List<Project>>> listProjects() {
+        return ResponseEntity.ok(ApiResponse.ok(projectRepository.findAllByOrderByCreatedAtDesc()));
     }
 
     @PostMapping
-    public ApiResponse<Map<String, Object>> createProject(@RequestBody Map<String, String> body) {
-        try {
-            String name = body.getOrDefault("name", "Untitled Project");
-            String description = body.getOrDefault("description", "");
-            Map<String, Object> project = repository.createProject(name, description);
-            return ApiResponse.ok(project);
-        } catch (Exception e) {
-            log.warn("Failed to create project: {}", e.getMessage());
-            return ApiResponse.error("Failed to create project: " + e.getMessage());
-        }
+    @Operation(summary = "Create a new project")
+    public ResponseEntity<ApiResponse<Project>> createProject(@RequestBody Map<String, String> body) {
+        String name = body.getOrDefault("name", "Untitled");
+        String description = body.getOrDefault("description", null);
+        Project project = projectRepository.save(new Project(name, description));
+        return ResponseEntity.ok(ApiResponse.ok(project));
     }
 
-    @GetMapping("/{id}")
-    public ApiResponse<Map<String, Object>> getProject(@PathVariable String id) {
-        try {
-            Map<String, Object> project = repository.getProject(id);
-            if (project != null) {
-                return ApiResponse.ok(project);
-            }
-            return ApiResponse.error("Project not found: " + id);
-        } catch (Exception e) {
-            log.warn("Failed to get project: {}", e.getMessage());
-            return ApiResponse.error("Failed to get project: " + e.getMessage());
-        }
+    @GetMapping("/{projectId}")
+    @Operation(summary = "Get project details")
+    public ResponseEntity<ApiResponse<Project>> getProject(@PathVariable String projectId) {
+        return projectRepository.findById(projectId)
+            .map(p -> ResponseEntity.ok(ApiResponse.ok(p)))
+            .orElse(ResponseEntity.notFound().build());
     }
 
-    @DeleteMapping("/{id}")
-    public ApiResponse<String> deleteProject(@PathVariable String id) {
-        try {
-            boolean deleted = repository.deleteProject(id);
-            if (deleted) {
-                return ApiResponse.ok("Project deleted");
-            }
-            return ApiResponse.error("Failed to delete project: " + id);
-        } catch (Exception e) {
-            log.warn("Failed to delete project: {}", e.getMessage());
-            return ApiResponse.error("Failed to delete project: " + e.getMessage());
+    @DeleteMapping("/{projectId}")
+    @Operation(summary = "Delete a project")
+    public ResponseEntity<ApiResponse<String>> deleteProject(@PathVariable String projectId) {
+        if (projectRepository.existsById(projectId)) {
+            repository.deleteProject(projectId);
+            projectRepository.deleteById(projectId);
+            return ResponseEntity.ok(ApiResponse.ok("Deleted: " + projectId));
         }
+        return ResponseEntity.notFound().build();
     }
 }
