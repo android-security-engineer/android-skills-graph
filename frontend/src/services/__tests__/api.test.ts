@@ -38,11 +38,13 @@ describe('api service', () => {
     const fns = [
       api.getGraphStats, api.findNodesPaged, api.getNode, api.getNeighbors, api.searchNodes,
       api.getFullGraph, api.findPath, api.getCallChain, api.getCallers, api.getStringBackrefs,
-      api.getNodeScope, api.getReachability, api.analyzePermissions, api.analyzeChainSemantics,
-      api.batchQuery, api.searchStrings, api.findMethodPatterns, api.exportGraph, api.uploadApk,
-      api.uploadNative, api.renameNode, api.annotateNode, api.listProjects, api.createProject,
-      api.getProject, api.deleteProject, api.getEntryPoints, api.getCrossProjectDiff,
-      api.getSecurityAssessment, api.detectFrameworkPatterns,
+      api.getNodeScope, api.getReachability,
+      api.batchQuery, api.searchStrings, api.findMethodPatterns, api.exportGraph,
+      api.renameNode, api.annotateNode, api.listProjects, api.createProject,
+      api.getProject, api.deleteProject, api.getCrossProjectDiff,
+      api.importSkills, api.findSkillDependencies, api.findSkillConflicts,
+      api.findSkillComplements, api.analyzeSkillCoverage, api.findSkillsByCategory,
+      api.findSkillImpact, api.findSkillSubstitutes, api.analyzeSkillGraph,
     ];
     for (const fn of fns) {
       expect(typeof fn).toBe('function');
@@ -79,7 +81,7 @@ describe('api service', () => {
 
   test('listProjects calls /projects endpoint', async () => {
     const mockProjects = [
-      { id: 'p1', name: 'App1', apkName: 'app1.apk', createdAt: '2025-01-01', nodeCount: 10, edgeCount: 20 },
+      { id: 'p1', name: 'App1', description: 'Test project', createdAt: '2025-01-01', nodeCount: 10, edgeCount: 20 },
     ];
     mockGet.mockResolvedValue(wrapData(mockProjects));
 

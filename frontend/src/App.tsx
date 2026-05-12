@@ -8,34 +8,17 @@ const ProjectList = lazy(() => import('./pages/ProjectList'));
 const About = lazy(() => import('./pages/About'));
 const Home = lazy(() => import('./pages/Home'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
-const ChainExplorer = lazy(() => import('./pages/ChainExplorer'));
 const StringSearch = lazy(() => import('./pages/StringSearch'));
 const PatternSearch = lazy(() => import('./pages/PatternSearch'));
-const SecurityAssessment = lazy(() => import('./pages/SecurityAssessment'));
-const EntryPointAnalysis = lazy(() => import('./pages/EntryPointAnalysis'));
-const FrameworkDetection = lazy(() => import('./pages/FrameworkDetection'));
-const AnalysisDashboard = lazy(() => import('./pages/AnalysisDashboard'));
+const SkillAnalysis = lazy(() => import('./pages/SkillAnalysis'));
 const GraphExplorer = lazy(() => import('./pages/GraphExplorer'));
 const NodeBrowser = lazy(() => import('./pages/NodeBrowser'));
-const ApkManager = lazy(() => import('./pages/ApkManager'));
+const SkillManager = lazy(() => import('./pages/SkillManager'));
 const ProjectDiff = lazy(() => import('./pages/ProjectDiff'));
-const CryptoChainAnalysis = lazy(() => import('./pages/CryptoChainAnalysis'));
-const NetworkEndpoints = lazy(() => import('./pages/NetworkEndpoints'));
-const TaintAnalysisPage = lazy(() => import('./pages/TaintAnalysisPage'));
 const HierarchyView = lazy(() => import('./pages/HierarchyView'));
-const ObfuscationDashboard = lazy(() => import('./pages/ObfuscationDashboard'));
-const DeadCodeReport = lazy(() => import('./pages/DeadCodeReport'));
-const AntiREAnalysis = lazy(() => import('./pages/AntiREAnalysis'));
-const ComponentExport = lazy(() => import('./pages/ComponentExport'));
 const StringIntelligence = lazy(() => import('./pages/StringIntelligence'));
-const MalwareScan = lazy(() => import('./pages/MalwareScan'));
-const ConfigSecurity = lazy(() => import('./pages/ConfigSecurity'));
-const SecretExtraction = lazy(() => import('./pages/SecretExtraction'));
-const CodeSimilarity = lazy(() => import('./pages/CodeSimilarity'));
-const BackgroundTasks = lazy(() => import('./pages/BackgroundTasks'));
-const PermissionFlow = lazy(() => import('./pages/PermissionFlow'));
-const ResourceRefs = lazy(() => import('./pages/ResourceRefs'));
-const JniInteraction = lazy(() => import('./pages/JniInteraction'));
+const SkillExplorer = lazy(() => import('./pages/SkillExplorer'));
+const SkillCoverage = lazy(() => import('./pages/SkillCoverage'));
 
 const PageLoader = () => (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
@@ -83,34 +66,17 @@ const App: React.FC = () => (
       </Route>
       <Route path="/projects/:projectId" element={<ProjectLayout />}>
         <Route index element={<Dashboard />} />
-        <Route path="chain" element={<ChainExplorer />} />
         <Route path="strings" element={<StringSearch />} />
         <Route path="patterns" element={<PatternSearch />} />
-        <Route path="security" element={<SecurityAssessment />} />
-        <Route path="entrypoints" element={<EntryPointAnalysis />} />
-        <Route path="frameworks" element={<FrameworkDetection />} />
-        <Route path="analysis" element={<AnalysisDashboard />} />
+        <Route path="analysis" element={<SkillAnalysis />} />
         <Route path="graph" element={<GraphExplorer />} />
         <Route path="nodes" element={<NodeBrowser />} />
-        <Route path="upload" element={<ApkManager />} />
+        <Route path="skills" element={<SkillManager />} />
+        <Route path="skills/explorer" element={<SkillExplorer />} />
+        <Route path="skills/coverage" element={<SkillCoverage />} />
         <Route path="diff" element={<ProjectDiff />} />
-        <Route path="crypto" element={<CryptoChainAnalysis />} />
-        <Route path="network" element={<NetworkEndpoints />} />
-        <Route path="taint" element={<TaintAnalysisPage />} />
         <Route path="hierarchy" element={<HierarchyView />} />
-        <Route path="obfuscation" element={<ObfuscationDashboard />} />
-        <Route path="deadcode" element={<DeadCodeReport />} />
-        <Route path="anti-re" element={<AntiREAnalysis />} />
-        <Route path="attack-surface" element={<ComponentExport />} />
         <Route path="strings-intel" element={<StringIntelligence />} />
-        <Route path="malware" element={<MalwareScan />} />
-        <Route path="config-security" element={<ConfigSecurity />} />
-        <Route path="secrets" element={<SecretExtraction />} />
-        <Route path="similarity" element={<CodeSimilarity />} />
-        <Route path="background" element={<BackgroundTasks />} />
-        <Route path="permissions-flow" element={<PermissionFlow />} />
-        <Route path="resource-refs" element={<ResourceRefs />} />
-        <Route path="jni-interaction" element={<JniInteraction />} />
       </Route>
     </Routes>
     </Suspense>

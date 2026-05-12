@@ -7,10 +7,18 @@ import { renameNode, annotateNode } from '../services/api';
 const { Text, Paragraph } = Typography;
 
 const layerColors: Record<string, string> = {
-  apk: 'blue',
-  smali: 'cyan',
-  native: 'orange',
-  external: 'default',
+  skill: 'green',
+  category: 'blue',
+  tool: 'orange',
+  concept: 'purple',
+  parameter: 'default',
+};
+
+const difficultyColors: Record<string, string> = {
+  beginner: 'green',
+  intermediate: 'blue',
+  advanced: 'orange',
+  expert: 'red',
 };
 
 interface Props {
@@ -20,100 +28,144 @@ interface Props {
   onRenamed?: () => void;
 }
 
-function formatDescriptor(desc: string): string {
-  return desc
-    .replace(/^\[/, '[]')
-    .replace(/^L(.+);$/, '$1')
-    .replace(/\//g, '.')
-    .replace(/\$/g, '.');
-}
-
-function AccessFlags({ flags }: { flags: string }) {
-  const list = flags.split(',').map((f) => f.trim()).filter(Boolean);
-  const colorMap: Record<string, string> = {
-    public: 'green', private: 'red', protected: 'orange',
-    static: 'blue', final: 'purple', abstract: 'cyan',
-    native: 'volcano', synchronized: 'gold',
-    interface: 'geekblue', synthetic: 'lime',
-  };
-  return (
-    <Space wrap size={4}>
-      {list.map((flag) => (
-        <Tag key={flag} color={colorMap[flag] ?? 'default'} style={{ fontSize: 11 }}>{flag}</Tag>
-      ))}
-    </Space>
-  );
-}
-
-function ClassSection({ node }: { node: GraphNode }) {
+function SkillSection({ node }: { node: GraphNode }) {
   return (
     <>
-      {node.descriptor && (
-        <Descriptions.Item label="Descriptor">
-          <Text code copyable style={{ fontSize: 11 }}>{String(node.descriptor)}</Text>
+      {node.description && (
+        <Descriptions.Item label="Description">
+          <Paragraph style={{ margin: 0, fontSize: 12 }}>{String(node.description)}</Paragraph>
         </Descriptions.Item>
       )}
-      {node.superDescriptor && (
-        <Descriptions.Item label="Extends">
-          <Text code style={{ fontSize: 12 }}>{formatDescriptor(String(node.superDescriptor))}</Text>
+      {node.category && (
+        <Descriptions.Item label="Category">
+          <Tag color="blue">{String(node.category)}</Tag>
         </Descriptions.Item>
       )}
-      {node.interfaceDescriptors && (
-        <Descriptions.Item label="Implements">
-          <Paragraph style={{ margin: 0, fontSize: 12 }}>
-            {(node.interfaceDescriptors as string[]).map((d) => formatDescriptor(d)).join(', ')}
-          </Paragraph>
+      {node.difficulty && (
+        <Descriptions.Item label="Difficulty">
+          <Tag color={difficultyColors[String(node.difficulty)] ?? 'default'}>{String(node.difficulty)}</Tag>
         </Descriptions.Item>
       )}
-      {node.accessFlags && (
-        <Descriptions.Item label="Access"><AccessFlags flags={String(node.accessFlags)} /></Descriptions.Item>
+      {node.tags && (
+        <Descriptions.Item label="Tags">
+          <Space wrap size={4}>
+            {(node.tags as string[]).map((tag) => (
+              <Tag key={tag} style={{ fontSize: 11 }}>{tag}</Tag>
+            ))}
+          </Space>
+        </Descriptions.Item>
+      )}
+      {node.version && (
+        <Descriptions.Item label="Version">
+          <Text code style={{ fontSize: 12 }}>{String(node.version)}</Text>
+        </Descriptions.Item>
+      )}
+      {node.author && (
+        <Descriptions.Item label="Author">
+          <Text style={{ fontSize: 12 }}>{String(node.author)}</Text>
+        </Descriptions.Item>
       )}
     </>
   );
 }
 
-function MethodSection({ node }: { node: GraphNode }) {
+function CategorySection({ node }: { node: GraphNode }) {
   return (
     <>
-      {node.classDescriptor && (
-        <Descriptions.Item label="Class">
-          <Text code style={{ fontSize: 12 }}>{formatDescriptor(String(node.classDescriptor))}</Text>
+      {node.description && (
+        <Descriptions.Item label="Description">
+          <Paragraph style={{ margin: 0, fontSize: 12 }}>{String(node.description)}</Paragraph>
         </Descriptions.Item>
       )}
-      {node.signature && (
-        <Descriptions.Item label="Signature">
-          <Text code copyable style={{ fontSize: 11, wordBreak: 'break-all' }}>{String(node.signature)}</Text>
+      {node.parentCategory && (
+        <Descriptions.Item label="Parent Category">
+          <Tag color="blue">{String(node.parentCategory)}</Tag>
         </Descriptions.Item>
       )}
-      {node.returnType && (
-        <Descriptions.Item label="Return Type">
-          <Text code style={{ fontSize: 12 }}>{formatDescriptor(String(node.returnType))}</Text>
+      {node.skillCount && (
+        <Descriptions.Item label="Skill Count">
+          <Text strong>{String(node.skillCount)}</Text>
         </Descriptions.Item>
       )}
-      {node.accessFlags && (
-        <Descriptions.Item label="Access"><AccessFlags flags={String(node.accessFlags)} /></Descriptions.Item>
-      )}
-      <Descriptions.Item label="Native">{String(node.isNative ?? false)}</Descriptions.Item>
-      <Descriptions.Item label="Abstract">{String(node.isAbstract ?? false)}</Descriptions.Item>
     </>
   );
 }
 
-function FieldSection({ node }: { node: GraphNode }) {
+function ToolSection({ node }: { node: GraphNode }) {
   return (
     <>
-      {node.classDescriptor && (
-        <Descriptions.Item label="Class">
-          <Text code style={{ fontSize: 12 }}>{formatDescriptor(String(node.classDescriptor))}</Text>
+      {node.description && (
+        <Descriptions.Item label="Description">
+          <Paragraph style={{ margin: 0, fontSize: 12 }}>{String(node.description)}</Paragraph>
         </Descriptions.Item>
       )}
-      {node.fieldType && (
-        <Descriptions.Item label="Field Type">
-          <Text code style={{ fontSize: 12 }}>{formatDescriptor(String(node.fieldType))}</Text>
+      {node.version && (
+        <Descriptions.Item label="Version">
+          <Text code style={{ fontSize: 12 }}>{String(node.version)}</Text>
         </Descriptions.Item>
       )}
-      {node.accessFlags && (
-        <Descriptions.Item label="Access"><AccessFlags flags={String(node.accessFlags)} /></Descriptions.Item>
+      {node.url && (
+        <Descriptions.Item label="URL">
+          <Typography.Link href={String(node.url)} target="_blank" style={{ fontSize: 12 }}>{String(node.url)}</Typography.Link>
+        </Descriptions.Item>
+      )}
+      {node.category && (
+        <Descriptions.Item label="Category">
+          <Tag color="blue">{String(node.category)}</Tag>
+        </Descriptions.Item>
+      )}
+    </>
+  );
+}
+
+function ConceptSection({ node }: { node: GraphNode }) {
+  return (
+    <>
+      {node.description && (
+        <Descriptions.Item label="Description">
+          <Paragraph style={{ margin: 0, fontSize: 12 }}>{String(node.description)}</Paragraph>
+        </Descriptions.Item>
+      )}
+      {node.domain && (
+        <Descriptions.Item label="Domain">
+          <Tag color="purple">{String(node.domain)}</Tag>
+        </Descriptions.Item>
+      )}
+      {node.relatedConcepts && (
+        <Descriptions.Item label="Related Concepts">
+          <Space wrap size={4}>
+            {(node.relatedConcepts as string[]).map((c) => (
+              <Tag key={c} color="geekblue" style={{ fontSize: 11 }}>{c}</Tag>
+            ))}
+          </Space>
+        </Descriptions.Item>
+      )}
+    </>
+  );
+}
+
+function ParameterSection({ node }: { node: GraphNode }) {
+  return (
+    <>
+      {node.description && (
+        <Descriptions.Item label="Description">
+          <Paragraph style={{ margin: 0, fontSize: 12 }}>{String(node.description)}</Paragraph>
+        </Descriptions.Item>
+      )}
+      {node.paramType && (
+        <Descriptions.Item label="Parameter Type">
+          <Tag>{String(node.paramType)}</Tag>
+        </Descriptions.Item>
+      )}
+      {node.required !== undefined && (
+        <Descriptions.Item label="Required">
+          <Tag color={node.required ? 'red' : 'default'}>{String(node.required)}</Tag>
+        </Descriptions.Item>
+      )}
+      {node.defaultValue && (
+        <Descriptions.Item label="Default Value">
+          <Text code style={{ fontSize: 12 }}>{String(node.defaultValue)}</Text>
+        </Descriptions.Item>
       )}
     </>
   );
@@ -220,12 +272,14 @@ const NodeDetail: React.FC<Props> = ({ node, open, onClose, onRenamed }) => {
           <Text copyable style={{ fontSize: 11, wordBreak: 'break-all' }}>{node.id}</Text>
         </Descriptions.Item>
 
-        {node.type === 'SmaliClass' && <ClassSection node={node} />}
-        {node.type === 'SmaliMethod' && <MethodSection node={node} />}
-        {node.type === 'SmaliField' && <FieldSection node={node} />}
+        {node.type === 'Skill' && <SkillSection node={node} />}
+        {node.type === 'Category' && <CategorySection node={node} />}
+        {node.type === 'Tool' && <ToolSection node={node} />}
+        {node.type === 'Concept' && <ConceptSection node={node} />}
+        {node.type === 'Parameter' && <ParameterSection node={node} />}
       </Descriptions>
 
-      {node.type !== 'SmaliClass' && node.type !== 'SmaliMethod' && node.type !== 'SmaliField' && (
+      {!['Skill', 'Category', 'Tool', 'Concept', 'Parameter'].includes(node.type) && (
         <>
           <Divider titlePlacement="left" style={{ fontSize: 13 }}>All Properties</Divider>
           <Descriptions column={1} size="small" bordered>

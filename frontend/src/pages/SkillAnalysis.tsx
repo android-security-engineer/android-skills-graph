@@ -19,7 +19,6 @@ import {
 import {
   SearchOutlined,
   AimOutlined,
-  KeyOutlined,
   TagOutlined,
   NodeIndexOutlined,
   BranchesOutlined,
@@ -28,18 +27,18 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   searchNodes,
   getReachability,
-  analyzePermissions,
-  analyzeChainSemantics,
   getCallers,
-  traceDataFlow,
+  getNodeScope,
+  findSkillDependencies,
+  findSkillImpact,
 } from '../services/api';
 import type {
   GraphNode,
   ReachabilityResult,
-  PermissionAnalysisResult,
-  SemanticAnalysisResult,
   CallersResult,
-  DataFlowResult,
+  ScopeResult,
+  SkillDependenciesResult,
+  SkillImpactResult,
 } from '../types';
 
 const { Title, Text, Link } = Typography;
@@ -53,7 +52,7 @@ function riskTag(level: string): React.ReactNode {
   return <Tag color={color}>{level}</Tag>;
 }
 
-const AnalysisDashboard: React.FC = () => {
+const SkillAnalysis: React.FC = () => {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
 
@@ -63,13 +62,10 @@ const AnalysisDashboard: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const [reachability, setReachability] = useState<ReachabilityResult | null>(null);
-  const [permissions, setPermissions] = useState<PermissionAnalysisResult | null>(null);
-  const [semantics, setSemantics] = useState<SemanticAnalysisResult | null>(null);
+  const [scope, setScope] = useState<ScopeResult | null>(null);
   const [callers, setCallers] = useState<CallersResult | null>(null);
-
-  const [dataFlowField, setDataFlowField] = useState('');
-  const [dataFlow, setDataFlow] = useState<DataFlowResult | null>(null);
-  const [dataFlowLoading, setDataFlowLoading] = useState(false);
+  const [skillDeps, setSkillDeps] = useState<SkillDependenciesResult | null>(null);
+  const [skillImpact, setSkillImpact] = useState<SkillImpactResult | null>(null);
 
   const [targetQuery, setTargetQuery] = useState('');
   const [reachLoading, setReachLoading] = useState(false);
@@ -104,18 +100,18 @@ const AnalysisDashboard: React.FC = () => {
       setTargetQuery('');
       setAnalysisLoading(true);
       try {
-        const [permResult, semResult, callersResult] = await Promise.all([
-          analyzePermissions([node.id], projectId),
-          analyzeChainSemantics(node.id, 5, projectId),
+        const results = await Promise.allSettled([
+          getNodeScope(node.id, projectId),
           getCallers(node.id, 3, undefined, projectId),
+          findSkillDependencies(node.id, 3, projectId),
+          findSkillImpact(node.id, projectId, 3),
         ]);
-        setPermissions(permResult);
-        setSemantics(semResult);
-        setCallers(callersResult);
+        setScope(results[0].status === 'fulfilled' ? results[0].value : null);
+        setCallers(results[1].status === 'fulfilled' ? results[1].value : null);
+        setSkillDeps(results[2].status === 'fulfilled' ? results[2].value : null);
+        setSkillImpact(results[3].status === 'fulfilled' ? results[3].value : null);
       } catch {
-        setPermissions(null);
-        setSemantics(null);
-        setCallers(null);
+        // all results remain null
       } finally {
         setAnalysisLoading(false);
       }
@@ -141,26 +137,13 @@ const AnalysisDashboard: React.FC = () => {
     }
   }, [selectedNode, targetQuery, projectId]);
 
-  const handleDataFlow = useCallback(async () => {
-    if (!selectedNode || !dataFlowField.trim()) return;
-    setDataFlowLoading(true);
-    try {
-      const result = await traceDataFlow(selectedNode.id, dataFlowField, 5, projectId);
-      setDataFlow(result);
-    } catch {
-      setDataFlow(null);
-    } finally {
-      setDataFlowLoading(false);
-    }
-  }, [selectedNode, dataFlowField, projectId]);
-
   return (
     <div style={{ padding: 24 }}>
       <Title level={3}>
-        <NodeIndexOutlined /> Analysis Dashboard
+        <NodeIndexOutlined /> Skill Analysis
       </Title>
       <Text type="secondary" style={{ display: 'block', marginBottom: 16, fontSize: 13, marginTop: -8 }}>
-        Deep node analysis with reachability, permissions, data flow, and caller tracing
+        Deep node analysis with reachability, scope, skill dependencies, and impact tracing
       </Text>
 
       {/* Search Section */}
@@ -284,66 +267,43 @@ const AnalysisDashboard: React.FC = () => {
                 </Card>
               </Col>
 
-              {/* Right: Permissions */}
+              {/* Right: Skill Dependencies */}
               <Col span={12}>
                 <Card
                   title={
                     <Space>
-                      <KeyOutlined />
-                      <span>Permissions</span>
+                      <BranchesOutlined />
+                      <span>Skill Dependencies</span>
                     </Space>
                   }
                   size="small"
                 >
-                  {permissions ? (
+                  {skillDeps ? (
                     <div>
-                      <Descriptions column={1} size="small">
-                        <Descriptions.Item label="Risk Level">
-                          {riskTag(permissions.riskLevel)}
-                        </Descriptions.Item>
-                        <Descriptions.Item label="Total Permissions">
-                          {permissions.totalPermissions}
-                        </Descriptions.Item>
+                      <Descriptions column={2} size="small">
+                        <Descriptions.Item label="Total Dependencies">{skillDeps.totalDependencies}</Descriptions.Item>
+                        <Descriptions.Item label="Max Depth">{skillDeps.maxDepth}</Descriptions.Item>
                       </Descriptions>
 
-                      {permissions.uniquePermissions.length > 0 && (
-                        <div style={{ marginTop: 8 }}>
-                          <Text strong>Unique Permissions:</Text>
-                          <div style={{ marginTop: 4 }}>
-                            {permissions.uniquePermissions.map((p) => (
-                              <Tag key={p} color="blue" style={{ marginBottom: 4 }}>
-                                {p}
-                              </Tag>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {permissions.findings.length > 0 && (
+                      {skillDeps.dependencies.length > 0 && (
                         <div style={{ marginTop: 8 }}>
                           <Divider style={{ margin: '8px 0' }} />
-                          {permissions.findings.map((f, i) => (
-                            <Card key={i} size="small" style={{ marginBottom: 4 }}>
+                          {skillDeps.dependencies.map((dep) => (
+                            <Card key={dep.skillId} size="small" style={{ marginBottom: 4 }}>
                               <Space>
-                                <Link onClick={() => goToGraph(f.nodeId)}>
-                                  {f.nodeName}
+                                <Link onClick={() => goToGraph(dep.skillId)}>
+                                  {dep.skillName}
                                 </Link>
-                                <Tag>{f.nodeType}</Tag>
+                                <Tag color="blue">{dep.dependencyType}</Tag>
+                                <Tag>depth: {dep.depth}</Tag>
                               </Space>
-                              <div style={{ marginTop: 4 }}>
-                                {f.permissions.map((p) => (
-                                  <Tag key={p} color="blue" style={{ marginBottom: 2 }}>
-                                    {p}
-                                  </Tag>
-                                ))}
-                              </div>
                             </Card>
                           ))}
                         </div>
                       )}
                     </div>
                   ) : (
-                    <Empty description="No permission data" />
+                    <Empty description="No dependency data" />
                   )}
                 </Card>
               </Col>
@@ -355,132 +315,84 @@ const AnalysisDashboard: React.FC = () => {
       {/* Bottom Section */}
       {selectedNode && !analysisLoading && (
         <Row gutter={16}>
-          {/* Left: Semantic Tags */}
+          {/* Left: Semantic Tags / Scope */}
           <Col span={8}>
             <Card
               title={
                 <Space>
                   <TagOutlined />
-                  <span>Semantic Tags</span>
+                  <span>Scope</span>
                 </Space>
               }
               size="small"
             >
-              {semantics ? (
+              {scope ? (
                 <div>
-                  <Descriptions column={2} size="small">
-                    <Descriptions.Item label="Risk Level">
-                      {riskTag(semantics.riskLevel)}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="Total Nodes">
-                      <Statistic value={semantics.totalNodes} />
-                    </Descriptions.Item>
+                  <Descriptions column={1} size="small">
+                    <Descriptions.Item label="Outgoing">{scope.outgoingCalls.length}</Descriptions.Item>
+                    <Descriptions.Item label="Incoming">{scope.incomingCalls.length}</Descriptions.Item>
+                    <Descriptions.Item label="Summary">{scope.summary}</Descriptions.Item>
                   </Descriptions>
-
-                  {semantics.tags.length > 0 && (
+                  {scope.outgoingCalls.length > 0 && (
                     <div style={{ marginTop: 8 }}>
-                      <Text strong>Tags:</Text>
+                      <Text strong>Outgoing:</Text>
                       <div style={{ marginTop: 4 }}>
-                        {semantics.tags.map((t) => (
-                          <Tag key={t} color="purple" style={{ marginBottom: 4 }}>
-                            {t}
-                          </Tag>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {semantics.chain.length > 0 && (
-                    <div style={{ marginTop: 8 }}>
-                      <Divider style={{ margin: '8px 0' }} />
-                      <Text strong>Chain Preview:</Text>
-                      <div style={{ marginTop: 4 }}>
-                        {semantics.chain.map((sn) => (
-                          <Card key={sn.nodeId} size="small" style={{ marginBottom: 4 }}>
-                            <Space>
-                              <Link onClick={() => goToGraph(sn.nodeId)}>
-                                {sn.nodeName}
-                              </Link>
-                              <Tag>{sn.nodeType}</Tag>
-                              <Tag color="geekblue">{sn.role}</Tag>
-                            </Space>
-                          </Card>
+                        {scope.outgoingCalls.slice(0, 5).map((call) => (
+                          <Tag key={call.targetId} style={{ marginBottom: 4 }}>{call.targetName} ({call.edgeType})</Tag>
                         ))}
                       </div>
                     </div>
                   )}
                 </div>
               ) : (
-                <Empty description="No semantic data" />
+                <Empty description="No scope data" />
               )}
             </Card>
           </Col>
 
-          {/* Middle: Data Flow */}
-              <Col span={8}>
-                <Card
-                  title={
-                    <Space>
-                      <BranchesOutlined />
-                      <span>Data Flow</span>
-                    </Space>
-                  }
-                  size="small"
-                >
-                  <Space.Compact style={{ width: '100%', marginBottom: 12 }}>
-                    <Input
-                      placeholder="Field/variable name..."
-                      value={dataFlowField}
-                      onChange={(e) => setDataFlowField(e.target.value)}
-                      onPressEnter={handleDataFlow}
-                    />
-                    <Button type="primary" onClick={handleDataFlow} loading={dataFlowLoading}>
-                      Trace
-                    </Button>
-                  </Space.Compact>
-
-                  {dataFlowLoading && <Spin />}
-
-                  {dataFlow && !dataFlowLoading && (
-                    <div>
-                      <Descriptions column={1} size="small">
-                        <Descriptions.Item label="Total Flows">
-                          <Statistic value={dataFlow.totalFlows} />
-                        </Descriptions.Item>
-                        <Descriptions.Item label="Unique Targets">
-                          <Statistic value={dataFlow.uniqueTargets} />
-                        </Descriptions.Item>
-                      </Descriptions>
-
-                      {dataFlow.flows.length > 0 && (
-                        <div style={{ marginTop: 8, maxHeight: 200, overflow: 'auto' }}>
-                          {dataFlow.flows.slice(0, 10).map((flow, i) => (
-                            <Card key={i} size="small" style={{ marginBottom: 4 }}>
-                              <div>
-                                <Link onClick={() => goToGraph(flow.sourceId)}>
-                                  {flow.sourceName}
-                                </Link>
-                                <Text type="secondary"> → </Text>
-                                <Link onClick={() => goToGraph(flow.targetId)}>
-                                  {flow.targetName}
-                                </Link>
-                              </div>
-                              <div>
-                                <Tag style={{ fontSize: 10 }}>{flow.pathLength} hops</Tag>
-                              </div>
-                            </Card>
-                          ))}
-                          {dataFlow.flows.length > 10 && (
-                            <Text type="secondary" style={{ fontSize: 11 }}>
-                              +{dataFlow.flows.length - 10} more flows
-                            </Text>
-                          )}
-                        </div>
-                      )}
+          {/* Middle: Skill Impact */}
+          <Col span={8}>
+            <Card
+              title={
+                <Space>
+                  <AimOutlined />
+                  <span>Impact</span>
+                </Space>
+              }
+              size="small"
+            >
+              {skillImpact ? (
+                <div>
+                  <Descriptions column={1} size="small">
+                    <Descriptions.Item label="Directly Affected">
+                      <Statistic value={skillImpact.directlyAffected} />
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Indirectly Affected">
+                      <Statistic value={skillImpact.indirectlyAffected} />
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Total Affected">
+                      <Statistic value={skillImpact.totalAffected} />
+                    </Descriptions.Item>
+                  </Descriptions>
+                  {skillImpact.affectedSkills.length > 0 && (
+                    <div style={{ marginTop: 8, maxHeight: 200, overflow: 'auto' }}>
+                      {skillImpact.affectedSkills.slice(0, 10).map((s) => (
+                        <Card key={s.id} size="small" style={{ marginBottom: 4 }}>
+                          <Space>
+                            <Link onClick={() => goToGraph(s.id)}>{s.name}</Link>
+                            <Tag>{s.relationType}</Tag>
+                            <Tag>dist: {s.distance}</Tag>
+                          </Space>
+                        </Card>
+                      ))}
                     </div>
                   )}
-                </Card>
-              </Col>
+                </div>
+              ) : (
+                <Empty description="No impact data" />
+              )}
+            </Card>
+          </Col>
 
           {/* Right: Callers */}
           <Col span={8}>
@@ -537,4 +449,4 @@ const AnalysisDashboard: React.FC = () => {
   );
 };
 
-export default AnalysisDashboard;
+export default SkillAnalysis;

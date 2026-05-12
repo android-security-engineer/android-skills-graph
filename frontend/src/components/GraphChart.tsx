@@ -3,62 +3,49 @@ import { Graph } from '@antv/g6';
 import type { GraphNode, GraphEdge } from '../types';
 
 const layerColors: Record<string, string> = {
-  apk: '#2563eb',
-  smali: '#0891b2',
-  native: '#d97706',
-  java: '#dc2626',
-  external: '#94a3b8',
+  skill: '#4CAF50',
+  category: '#2196F3',
+  tool: '#FF9800',
+  concept: '#9C27B0',
+  parameter: '#607D8B',
+  default: '#94a3b8',
 };
 
 const typeConfig: Record<string, { size: number }> = {
-  AndroidManifest: { size: 40 },
-  Activity: { size: 32 },
-  SmaliClass: { size: 28 },
-  SmaliMethod: { size: 18 },
-  SmaliField: { size: 12 },
-  NativeFunction: { size: 20 },
-  NativeExport: { size: 22 },
+  Skill: { size: 32 },
+  Category: { size: 28 },
+  Tool: { size: 24 },
+  Concept: { size: 20 },
+  Parameter: { size: 14 },
   External: { size: 10 },
 };
 
 const edgeColors: Record<string, string> = {
+  DEPENDS_ON: '#2196F3',
+  CONFLICTS_WITH: '#ef4444',
+  COMPLEMENTS: '#4CAF50',
+  EXTENDS: '#9C27B0',
+  USES_TOOL: '#FF9800',
+  BELONGS_TO: '#00BCD4',
+  IMPLEMENTS: '#3F51B5',
+  REQUIRES_PARAM: '#607D8B',
   CONTAINS: '#94a3b8',
-  SMALI_EXTENDS: '#2563eb',
-  SMALI_IMPLEMENTS: '#0891b2',
-  INVOKE_VIRTUAL: '#f59e0b',
-  INVOKE_DIRECT: '#f97316',
-  INVOKE_STATIC: '#ef4444',
-  INVOKE_INTERFACE: '#8b5cf6',
-  INVOKE_SUPER: '#6366f1',
-  INVOKE_UNKNOWN: '#a3a3a3',
-  JNI_CALL: '#10b981',
-  NATIVE_CALLS: '#d97706',
-  DECLARES: '#2563eb',
-  USES_PERMISSION: '#dc2626',
 };
-
-function fmtType(descriptor: string): string {
-  return descriptor
-    .replace(/^\[/, '[]')
-    .replace(/^L(.+);$/, '$1')
-    .replace(/\//g, '.')
-    .replace(/[$]/g, '.');
-}
 
 function getNodeSummary(node: GraphNode): string {
   const parts: string[] = [];
   if (node.displayName && node.displayName !== node.name) {
     parts.push(`aka: ${node.displayName}`);
   }
-  if (node.accessFlags) parts.push(String(node.accessFlags));
-  if (node.type === 'SmaliMethod' && node.returnType) {
-    parts.push(`→ ${fmtType(String(node.returnType))}`);
+  if (node.type === 'Skill') {
+    if (node.category) parts.push(`category: ${String(node.category)}`);
+    if (node.difficulty) parts.push(String(node.difficulty));
   }
-  if (node.type === 'SmaliField' && node.fieldType) {
-    parts.push(`: ${fmtType(String(node.fieldType))}`);
+  if (node.type === 'Tool') {
+    if (node.version) parts.push(`v${String(node.version)}`);
   }
-  if (node.type === 'SmaliClass' && node.superDescriptor) {
-    parts.push(`extends ${fmtType(String(node.superDescriptor))}`);
+  if (node.type === 'Category') {
+    if (node.skillCount) parts.push(`${String(node.skillCount)} skills`);
   }
   return parts.join(' ');
 }
@@ -87,7 +74,7 @@ const GraphChart: React.FC<Props> = ({ nodes, edges, onNodeClick, layout = 'forc
 
     const gNodes = nodes.map((n) => {
       const cfg = typeConfig[n.type] ?? typeConfig.External;
-      const color = layerColors[n.layer] ?? '#94a3b8';
+      const color = layerColors[n.layer] ?? layerColors.default;
       const isHighlighted = hasHighlight ? highlightPath!.nodeIds.has(n.id) : true;
 
       return {
@@ -105,7 +92,7 @@ const GraphChart: React.FC<Props> = ({ nodes, edges, onNodeClick, layout = 'forc
           labelShape: {
             text: (n.displayName || n.name || n.id).split('.').pop() || n.displayName || n.name || n.id,
             position: 'bottom',
-            fontSize: (isHighlighted && hasHighlight) ? 12 : (n.type === 'SmaliClass' ? 10 : 8),
+            fontSize: (isHighlighted && hasHighlight) ? 12 : (n.type === 'Skill' || n.type === 'Category' ? 10 : 8),
             fill: isHighlighted ? '#1e293b' : '#94a3b8',
             wordWrap: true,
             maxWidth: 100,
@@ -120,9 +107,9 @@ const GraphChart: React.FC<Props> = ({ nodes, edges, onNodeClick, layout = 'forc
       .filter((e) => e.source && e.target && nodes.some((n) => n.id === e.source) && nodes.some((n) => n.id === e.target))
       .map((e, i) => {
         const color = edgeColors[e.type] ?? '#cbd5e1';
-        const isInvoke = e.type?.startsWith('INVOKE');
         const edgeKey = `${e.source}-${e.target}`;
         const isHighlighted = hasHighlight ? highlightPath!.edgeKeys.has(edgeKey) : true;
+        const isRelationEdge = e.type && !e.type.startsWith('CONTAINS');
 
         return {
           id: `edge-${i}`,
@@ -132,13 +119,13 @@ const GraphChart: React.FC<Props> = ({ nodes, edges, onNodeClick, layout = 'forc
             type: 'quadratic',
             keyShape: {
               stroke: isHighlighted ? color : '#e2e8f0',
-              lineWidth: (isHighlighted && hasHighlight) ? 3 : (isInvoke ? 1.5 : 0.8),
+              lineWidth: (isHighlighted && hasHighlight) ? 3 : (isRelationEdge ? 1.5 : 0.8),
               opacity: isHighlighted ? 1 : 0.15,
-              lineDash: e.type === 'SMALI_IMPLEMENTS' ? [4, 4] : undefined,
-              endArrow: (isHighlighted && hasHighlight) ? { fill: color, size: 8 } : (isInvoke ? { fill: color, size: 4 } : undefined),
+              lineDash: e.type === 'CONFLICTS_WITH' ? [4, 4] : (e.type === 'IMPLEMENTS' ? [6, 3] : undefined),
+              endArrow: (isHighlighted && hasHighlight) ? { fill: color, size: 8 } : (isRelationEdge ? { fill: color, size: 4 } : undefined),
             },
-            labelShape: (isInvoke && isHighlighted) ? {
-              text: String(e.invokeType ?? e.type ?? '').replace('INVOKE_', ''),
+            labelShape: (isRelationEdge && isHighlighted) ? {
+              text: String(e.type ?? '').replace(/_/g, ' '),
               fontSize: 8,
               fill: color,
               background: { fill: '#fff', opacity: 0.9, padding: [2, 4] },
