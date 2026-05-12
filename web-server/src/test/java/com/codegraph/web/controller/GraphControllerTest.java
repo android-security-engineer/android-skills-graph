@@ -180,8 +180,11 @@ class GraphControllerTest {
 
     @Test
     void batchQuery_executesMultipleQueries() throws Exception {
-        when(repository.getStats(null)).thenReturn(Map.of("totalNodes", 10, "totalEdges", 20));
-        when(repository.searchNodes("test", 20, null)).thenReturn(List.of());
+        when(repository.batchQuery(any())).thenReturn(Map.of(
+            "query_0_stats", Map.of("totalNodes", 10, "totalEdges", 20),
+            "query_1_search", List.of(),
+            "summary", "Executed 2 queries: 2 succeeded, 0 failed"
+        ));
 
         mockMvc.perform(post("/api/v1/graph/batch")
                         .contentType(MediaType.APPLICATION_JSON)
