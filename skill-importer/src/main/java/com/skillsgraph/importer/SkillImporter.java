@@ -5,8 +5,10 @@ import com.codegraph.model.edges.BaseEdge;
 import com.codegraph.model.SkillGraph;
 import com.codegraph.model.edges.SkillRelationEdge;
 import com.codegraph.model.nodes.CategoryNode;
+import com.codegraph.model.nodes.ConceptNode;
 import com.codegraph.model.nodes.ParameterNode;
 import com.codegraph.model.nodes.SkillNode;
+import com.codegraph.model.nodes.ToolNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
@@ -108,6 +110,34 @@ public class SkillImporter {
                         rel.description(),
                         rel.strength()
                     ));
+                }
+            }
+
+            if (def.concepts() != null) {
+                for (ConceptDefinition concept : def.concepts()) {
+                    ConceptNode conceptNode = new ConceptNode(
+                        "Concept:skill:" + concept.id(),
+                        concept.name(),
+                        concept.description() != null ? concept.description() : "",
+                        concept.domain() != null ? concept.domain() : "general"
+                    );
+                    nodes.add(conceptNode);
+                    edges.add(new SkillRelationEdge("IMPLEMENTS", skillNode.getId(),
+                        conceptNode.getId(), null, null));
+                }
+            }
+
+            if (def.tools() != null) {
+                for (ToolDefinition tool : def.tools()) {
+                    ToolNode toolNode = new ToolNode(
+                        "Tool:skill:" + tool.id(),
+                        tool.name(),
+                        tool.description() != null ? tool.description() : "",
+                        tool.toolType() != null ? tool.toolType() : "custom"
+                    );
+                    nodes.add(toolNode);
+                    edges.add(new SkillRelationEdge("USES_TOOL", skillNode.getId(),
+                        toolNode.getId(), null, null));
                 }
             }
         }

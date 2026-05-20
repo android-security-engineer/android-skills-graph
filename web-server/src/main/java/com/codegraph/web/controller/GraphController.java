@@ -324,4 +324,75 @@ public class GraphController {
             @RequestParam(required = false) String projectId) {
         return ApiResponse.ok(repository.analyzeSkillGraph(projectId));
     }
+
+    // ==================== Advanced Analysis Endpoints ====================
+
+    @Operation(summary = "Security assessment", description = "Scan for security-relevant nodes and assess risk level")
+    @GetMapping("/security")
+    public ApiResponse<Map<String, Object>> getSecurityAssessment(
+            @RequestParam(required = false) String projectId) {
+        return ApiResponse.ok(repository.getSecurityAssessment(projectId));
+    }
+
+    @Operation(summary = "Find entry points", description = "Identify potential entry points in the graph")
+    @GetMapping("/entrypoints")
+    public ApiResponse<Map<String, Object>> getEntryPoints(
+            @RequestParam(required = false) String projectId) {
+        return ApiResponse.ok(repository.getEntryPoints(projectId));
+    }
+
+    @Operation(summary = "Detect framework patterns", description = "Identify framework patterns and node type distribution")
+    @GetMapping("/frameworks")
+    public ApiResponse<Map<String, Object>> detectFrameworkPatterns(
+            @RequestParam(required = false) String projectId) {
+        return ApiResponse.ok(repository.detectFrameworkPatterns(projectId));
+    }
+
+    @Operation(summary = "Scan for malware indicators", description = "Identify suspicious nodes that may indicate malware")
+    @GetMapping("/malware")
+    public ApiResponse<Map<String, Object>> scanMalware(
+            @RequestParam(required = false) String projectId) {
+        return ApiResponse.ok(repository.scanMalware(projectId));
+    }
+
+    @Operation(summary = "Extract potential secrets", description = "Find nodes that may contain secrets or credentials")
+    @GetMapping("/secrets")
+    public ApiResponse<Map<String, Object>> extractSecrets(
+            @RequestParam(required = false) String projectId) {
+        return ApiResponse.ok(repository.extractSecrets(projectId));
+    }
+
+    @Operation(summary = "Analyze anti-RE defenses", description = "Detect anti-reverse-engineering defenses")
+    @GetMapping("/anti-re")
+    public ApiResponse<Map<String, Object>> analyzeAntiRE(
+            @RequestParam(required = false) String projectId) {
+        return ApiResponse.ok(repository.analyzeAntiRE(projectId));
+    }
+
+    @Operation(summary = "Analyze background tasks", description = "Find async, threaded, or scheduled background operations")
+    @GetMapping("/background")
+    public ApiResponse<Map<String, Object>> analyzeBackgroundTasks(
+            @RequestParam(required = false) String projectId) {
+        return ApiResponse.ok(repository.analyzeBackgroundTasks(projectId));
+    }
+
+    @Operation(summary = "Analyze JNI interactions", description = "Identify native/JNI method interactions")
+    @GetMapping("/jni-interaction")
+    public ApiResponse<Map<String, Object>> analyzeJniInteraction(
+            @RequestParam(required = false) String projectId) {
+        return ApiResponse.ok(repository.analyzeJniInteraction(projectId));
+    }
+
+    @Operation(summary = "Get class hierarchy", description = "Traverse EXTENDS/IMPLEMENTS edges for a node")
+    @GetMapping("/hierarchy")
+    public ApiResponse<Map<String, Object>> getClassHierarchy(@RequestParam String nodeId) {
+        return ApiResponse.ok(repository.getClassHierarchy(nodeId));
+    }
+
+    @Operation(summary = "Analyze string intelligence", description = "Classify and assess risk of string constants")
+    @GetMapping("/strings-intel")
+    public ApiResponse<Map<String, Object>> analyzeStringIntelligence(
+            @RequestParam(required = false) String projectId) {
+        return ApiResponse.ok(repository.analyzeStringIntelligence(projectId));
+    }
 }

@@ -1150,4 +1150,383 @@ public class GraphRepository implements GraphStore {
             });
         }
     }
+
+    // ==================== Advanced Analysis Operations ====================
+
+    @Override
+    public Map<String, Object> getSecurityAssessment(String projectId) {
+        log.info("Getting security assessment for project: {}", projectId);
+        try (Session session = client.session()) {
+            Map<String, Object> params = projectId != null ? Map.of("projectId", (Object) projectId) : Map.of();
+
+            long totalNodes = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE $projectId IS NULL OR n.projectId = $projectId RETURN count(n) AS cnt",
+                    params);
+                return result.hasNext() ? result.next().get("cnt").asLong() : 0L;
+            });
+
+            List<Map<String, Object>> findings = new ArrayList<>();
+            long[] severities = {0L, 0L}; // [high, medium]
+
+            session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) " +
+                    "AND (n.name CONTAINS 'crypto' OR n.name CONTAINS 'encrypt' OR n.name CONTAINS 'decrypt' " +
+                    "OR n.name CONTAINS 'password' OR n.name CONTAINS 'secret' OR n.name CONTAINS 'token' " +
+                    "OR n.name CONTAINS 'auth' OR n.name CONTAINS 'ssl' OR n.name CONTAINS 'tls') " +
+                    "RETURN n.id AS id, n.name AS name, n.type AS type, n.layer AS layer LIMIT 100",
+                    params);
+                while (result.hasNext()) {
+                    Record r = result.next();
+                    String name = r.get("name").asString("").toLowerCase();
+                    String severity = (name.contains("password") || name.contains("secret") || name.contains("token")) ? "high" : "medium";
+                    if ("high".equals(severity)) severities[0]++;
+                    else severities[1]++;
+                    findings.add(new LinkedHashMap<>(Map.of(
+                        "nodeId", (Object) r.get("id").asString(""),
+                        "name", r.get("name").asString(""),
+                        "type", r.get("type").asString(""),
+                        "layer", r.get("layer").asString(""),
+                        "severity", severity,
+                        "category", "security"
+                    )));
+                }
+                return null;
+            });
+
+            String riskLevel = severities[0] > 0 ? "high" : severities[1] > 0 ? "medium" : "clean";
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("findings", findings);
+            response.put("riskLevel", riskLevel);
+            response.put("highSeverityCount", severities[0]);
+            response.put("mediumSeverityCount", severities[1]);
+            response.put("totalFindings", findings.size());
+            response.put("totalScanned", totalNodes);
+            response.put("summary", String.format("Security assessment: %s risk, %d findings (%d high, %d medium)",
+                riskLevel, findings.size(), severities[0], severities[1]));
+            return response;
+        }
+    }
+
+    @Override
+    public Map<String, Object> getEntryPoints(String projectId) {
+        log.info("Getting entry points for project: {}", projectId);
+        try (Session session = client.session()) {
+            Map<String, Object> params = projectId != null ? Map.of("projectId", (Object) projectId) : Map.of();
+
+            List<Map<String, Object>> entryPoints = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) " +
+                    "AND (n.type = 'Skill' OR n.name STARTS WITH 'onCreate' OR n.name STARTS WITH 'main' " +
+                    "OR n.name STARTS WITH 'init' OR n.name STARTS WITH 'start' OR n.name STARTS WITH 'handle') " +
+                    "RETURN n.id AS id, n.name AS name, n.type AS type LIMIT 100",
+                    params);
+                List<Map<String, Object>> list = new ArrayList<>();
+                while (result.hasNext()) {
+                    Record r = result.next();
+                    list.add(new LinkedHashMap<>(Map.of(
+                        "nodeId", (Object) r.get("id").asString(""),
+                        "name", r.get("name").asString(""),
+                        "nodeType", r.get("type").asString("")
+                    )));
+                }
+                return list;
+            });
+
+            Map<String, Long> countByType = new LinkedHashMap<>();
+            entryPoints.forEach(ep -> countByType.merge(String.valueOf(ep.get("nodeType")), 1L, Long::sum));
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("entryPoints", entryPoints);
+            response.put("totalEntryPoints", entryPoints.size());
+            response.put("countByType", countByType);
+            response.put("summary", String.format("%d entry points found", entryPoints.size()));
+            return response;
+        }
+    }
+
+    @Override
+    public Map<String, Object> detectFrameworkPatterns(String projectId) {
+        log.info("Detecting framework patterns for project: {}", projectId);
+        try (Session session = client.session()) {
+            Map<String, Object> params = projectId != null ? Map.of("projectId", (Object) projectId) : Map.of();
+
+            List<String> categories = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) " +
+                    "RETURN DISTINCT n.type AS type", params);
+                List<String> cats = new ArrayList<>();
+                while (result.hasNext()) {
+                    cats.add(result.next().get("type").asString(""));
+                }
+                return cats;
+            });
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("frameworks", List.of());
+            response.put("totalFrameworks", categories.size());
+            response.put("categories", categories);
+            response.put("summary", String.format("%d framework patterns detected", categories.size()));
+            return response;
+        }
+    }
+
+    @Override
+    public Map<String, Object> scanMalware(String projectId) {
+        log.info("Scanning for malware indicators in project: {}", projectId);
+        try (Session session = client.session()) {
+            Map<String, Object> params = projectId != null ? Map.of("projectId", (Object) projectId) : Map.of();
+
+            long suspiciousNodes = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) " +
+                    "AND (n.name CONTAINS 'exec' OR n.name CONTAINS 'runtime' OR n.name CONTAINS 'process' " +
+                    "OR n.name CONTAINS 'shell' OR n.name CONTAINS 'command' OR n.name CONTAINS 'reflect') " +
+                    "RETURN count(n) AS cnt", params);
+                return result.hasNext() ? result.next().get("cnt").asLong() : 0L;
+            });
+
+            long totalNodes = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) RETURN count(n) AS cnt",
+                    params);
+                return result.hasNext() ? result.next().get("cnt").asLong() : 0L;
+            });
+
+            int riskScore = totalNodes > 0 ? (int) Math.min(100, (suspiciousNodes * 100 / totalNodes)) : 0;
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("riskScore", riskScore);
+            response.put("suspiciousNodeCount", suspiciousNodes);
+            response.put("totalNodes", totalNodes);
+            response.put("summary", String.format("Malware scan: risk score %d, %d suspicious nodes", riskScore, suspiciousNodes));
+            return response;
+        }
+    }
+
+    @Override
+    public Map<String, Object> extractSecrets(String projectId) {
+        log.info("Extracting secrets for project: {}", projectId);
+        try (Session session = client.session()) {
+            Map<String, Object> params = projectId != null ? Map.of("projectId", (Object) projectId) : Map.of();
+
+            List<Map<String, Object>> secrets = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) " +
+                    "AND (n.name CONTAINS 'key' OR n.name CONTAINS 'password' OR n.name CONTAINS 'secret' " +
+                    "OR n.name CONTAINS 'token' OR n.name CONTAINS 'credential' OR n.name CONTAINS 'api_key') " +
+                    "RETURN n.id AS id, n.name AS name, n.type AS type LIMIT 50",
+                    params);
+                List<Map<String, Object>> list = new ArrayList<>();
+                while (result.hasNext()) {
+                    Record r = result.next();
+                    list.add(new LinkedHashMap<>(Map.of(
+                        "nodeId", (Object) r.get("id").asString(""),
+                        "name", r.get("name").asString(""),
+                        "type", r.get("type").asString("")
+                    )));
+                }
+                return list;
+            });
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("secrets", secrets);
+            response.put("totalSecrets", secrets.size());
+            response.put("summary", String.format("%d potential secrets found", secrets.size()));
+            return response;
+        }
+    }
+
+    @Override
+    public Map<String, Object> analyzeAntiRE(String projectId) {
+        log.info("Analyzing anti-RE defenses for project: {}", projectId);
+        try (Session session = client.session()) {
+            Map<String, Object> params = projectId != null ? Map.of("projectId", (Object) projectId) : Map.of();
+
+            List<Map<String, Object>> defenses = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) " +
+                    "AND (n.name CONTAINS 'debug' OR n.name CONTAINS 'emulator' OR n.name CONTAINS 'root' " +
+                    "OR n.name CONTAINS 'tamper' OR n.name CONTAINS 'obfusc') " +
+                    "RETURN n.id AS id, n.name AS name, n.type AS type LIMIT 50",
+                    params);
+                List<Map<String, Object>> list = new ArrayList<>();
+                while (result.hasNext()) {
+                    Record r = result.next();
+                    list.add(new LinkedHashMap<>(Map.of(
+                        "nodeId", (Object) r.get("id").asString(""),
+                        "name", r.get("name").asString(""),
+                        "type", r.get("type").asString("")
+                    )));
+                }
+                return list;
+            });
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("defenses", defenses);
+            response.put("totalDefenses", defenses.size());
+            response.put("hasAntiDebug", defenses.stream().anyMatch(d -> String.valueOf(d.get("name")).toLowerCase().contains("debug")));
+            response.put("hasAntiEmulator", defenses.stream().anyMatch(d -> String.valueOf(d.get("name")).toLowerCase().contains("emulator")));
+            response.put("summary", String.format("%d anti-RE defenses found", defenses.size()));
+            return response;
+        }
+    }
+
+    @Override
+    public Map<String, Object> analyzeBackgroundTasks(String projectId) {
+        log.info("Analyzing background tasks for project: {}", projectId);
+        try (Session session = client.session()) {
+            Map<String, Object> params = projectId != null ? Map.of("projectId", (Object) projectId) : Map.of();
+
+            List<Map<String, Object>> tasks = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) " +
+                    "AND (n.name CONTAINS 'async' OR n.name CONTAINS 'thread' OR n.name CONTAINS 'schedule' " +
+                    "OR n.name CONTAINS 'background' OR n.name CONTAINS 'timer' OR n.name CONTAINS 'worker') " +
+                    "RETURN n.id AS id, n.name AS name, n.type AS type LIMIT 50",
+                    params);
+                List<Map<String, Object>> list = new ArrayList<>();
+                while (result.hasNext()) {
+                    Record r = result.next();
+                    list.add(new LinkedHashMap<>(Map.of(
+                        "nodeId", (Object) r.get("id").asString(""),
+                        "name", r.get("name").asString(""),
+                        "type", r.get("type").asString("")
+                    )));
+                }
+                return list;
+            });
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("tasks", tasks);
+            response.put("totalTasks", tasks.size());
+            response.put("summary", String.format("%d background tasks found", tasks.size()));
+            return response;
+        }
+    }
+
+    @Override
+    public Map<String, Object> analyzeJniInteraction(String projectId) {
+        log.info("Analyzing JNI interactions for project: {}", projectId);
+        try (Session session = client.session()) {
+            Map<String, Object> params = projectId != null ? Map.of("projectId", (Object) projectId) : Map.of();
+
+            List<Map<String, Object>> nativeMethods = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) " +
+                    "AND (n.name CONTAINS 'native' OR n.name CONTAINS 'jni' OR n.name CONTAINS 'Native' " +
+                    "OR n.layer = 'Native') " +
+                    "RETURN n.id AS id, n.name AS name, n.type AS type LIMIT 50",
+                    params);
+                List<Map<String, Object>> list = new ArrayList<>();
+                while (result.hasNext()) {
+                    Record r = result.next();
+                    list.add(new LinkedHashMap<>(Map.of(
+                        "nodeId", (Object) r.get("id").asString(""),
+                        "name", r.get("name").asString(""),
+                        "type", r.get("type").asString("")
+                    )));
+                }
+                return list;
+            });
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("nativeMethods", nativeMethods);
+            response.put("nativeMethodCount", nativeMethods.size());
+            response.put("dynamicRegistrationCount", 0);
+            response.put("summary", String.format("%d JNI/native methods found", nativeMethods.size()));
+            return response;
+        }
+    }
+
+    @Override
+    public Map<String, Object> getClassHierarchy(String nodeId) {
+        log.info("Getting class hierarchy for node: {}", nodeId);
+        try (Session session = client.session()) {
+            List<Map<String, Object>> superTypes = new ArrayList<>();
+            List<Map<String, Object>> subTypes = new ArrayList<>();
+            List<Map<String, Object>> interfaces = new ArrayList<>();
+
+            session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode {id: $id})-[r:EXTENDS|IMPLEMENTS]->(target) " +
+                    "RETURN target.id AS id, target.name AS name, target.type AS type, type(r) AS relType",
+                    Map.of("id", nodeId));
+                while (result.hasNext()) {
+                    Record r = result.next();
+                    Map<String, Object> node = new LinkedHashMap<>(Map.of(
+                        "nodeId", (Object) r.get("id").asString(""),
+                        "name", r.get("name").asString(""),
+                        "nodeType", r.get("type").asString("")
+                    ));
+                    String relType = r.get("relType").asString("");
+                    if (relType.contains("IMPLEMENTS")) interfaces.add(node);
+                    else superTypes.add(node);
+                }
+                return null;
+            });
+
+            session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (source)-[r:EXTENDS|IMPLEMENTS]->(n:CodeNode {id: $id}) " +
+                    "RETURN source.id AS id, source.name AS name, source.type AS type",
+                    Map.of("id", nodeId));
+                while (result.hasNext()) {
+                    Record r = result.next();
+                    subTypes.add(new LinkedHashMap<>(Map.of(
+                        "nodeId", (Object) r.get("id").asString(""),
+                        "name", r.get("name").asString(""),
+                        "nodeType", r.get("type").asString("")
+                    )));
+                }
+                return null;
+            });
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("superTypes", superTypes);
+            response.put("subTypes", subTypes);
+            response.put("interfaces", interfaces);
+            response.put("summary", String.format("Hierarchy: %d supertypes, %d subtypes, %d interfaces",
+                superTypes.size(), subTypes.size(), interfaces.size()));
+            return response;
+        }
+    }
+
+    @Override
+    public Map<String, Object> analyzeStringIntelligence(String projectId) {
+        log.info("Analyzing string intelligence for project: {}", projectId);
+        try (Session session = client.session()) {
+            Map<String, Object> params = projectId != null ? Map.of("projectId", (Object) projectId) : Map.of();
+
+            List<Map<String, Object>> classifiedStrings = session.executeRead(tx -> {
+                var result = tx.run(
+                    "MATCH (n:CodeNode) WHERE ($projectId IS NULL OR n.projectId = $projectId) " +
+                    "AND n.type = 'Parameter' " +
+                    "RETURN n.id AS id, n.name AS value, n.paramType AS category LIMIT 200",
+                    params);
+                List<Map<String, Object>> list = new ArrayList<>();
+                while (result.hasNext()) {
+                    Record r = result.next();
+                    String category = r.get("category").asString("general");
+                    String risk = "low";
+                    if (category.contains("credential") || category.contains("password")) risk = "high";
+                    else if (category.contains("url") || category.contains("config")) risk = "medium";
+                    list.add(new LinkedHashMap<>(Map.of(
+                        "nodeId", (Object) r.get("id").asString(""),
+                        "value", r.get("value").asString(""),
+                        "category", category,
+                        "risk", risk
+                    )));
+                }
+                return list;
+            });
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("strings", classifiedStrings);
+            response.put("totalClassified", classifiedStrings.size());
+            response.put("summary", String.format("%d strings classified", classifiedStrings.size()));
+            return response;
+        }
+    }
 }

@@ -13,5 +13,7 @@ public record SkillDefinition(
     String author,
     List<String> capabilities,
     List<ParamDefinition> parameters,
-    List<RelationDefinition> relations
+    List<RelationDefinition> relations,
+    List<ConceptDefinition> concepts,
+    List<ToolDefinition> tools
 ) {}

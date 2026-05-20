@@ -77,4 +77,26 @@ public interface GraphStore {
     Map<String, Object> findSkillSubstitutes(String skillId);
 
     Map<String, Object> analyzeSkillGraph(String projectId);
+
+    // ==================== Advanced Analysis Operations ====================
+
+    Map<String, Object> getSecurityAssessment(String projectId);
+
+    Map<String, Object> getEntryPoints(String projectId);
+
+    Map<String, Object> detectFrameworkPatterns(String projectId);
+
+    Map<String, Object> scanMalware(String projectId);
+
+    Map<String, Object> extractSecrets(String projectId);
+
+    Map<String, Object> analyzeAntiRE(String projectId);
+
+    Map<String, Object> analyzeBackgroundTasks(String projectId);
+
+    Map<String, Object> analyzeJniInteraction(String projectId);
+
+    Map<String, Object> getClassHierarchy(String nodeId);
+
+    Map<String, Object> analyzeStringIntelligence(String projectId);
 }
