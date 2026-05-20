@@ -19,6 +19,26 @@ const HierarchyView = lazy(() => import('./pages/HierarchyView'));
 const StringIntelligence = lazy(() => import('./pages/StringIntelligence'));
 const SkillExplorer = lazy(() => import('./pages/SkillExplorer'));
 const SkillCoverage = lazy(() => import('./pages/SkillCoverage'));
+const SecurityView = lazy(() => import('./pages/SecurityView'));
+const EntryPointsView = lazy(() => import('./pages/EntryPointsView'));
+const FrameworksView = lazy(() => import('./pages/FrameworksView'));
+const CryptoChains = lazy(() => import('./pages/CryptoChains'));
+const NetworkView = lazy(() => import('./pages/NetworkView'));
+const TaintView = lazy(() => import('./pages/TaintView'));
+const AntiREView = lazy(() => import('./pages/AntiREView'));
+const AttackSurfaceView = lazy(() => import('./pages/AttackSurfaceView'));
+const MalwareView = lazy(() => import('./pages/MalwareView'));
+const ConfigAuditView = lazy(() => import('./pages/ConfigAuditView'));
+const SecretsView = lazy(() => import('./pages/SecretsView'));
+const SimilarityView = lazy(() => import('./pages/SimilarityView'));
+const BackgroundView = lazy(() => import('./pages/BackgroundView'));
+const PermissionsFlowView = lazy(() => import('./pages/PermissionsFlowView'));
+const ResourceRefsView = lazy(() => import('./pages/ResourceRefsView'));
+const JniView = lazy(() => import('./pages/JniView'));
+const ChainTrace = lazy(() => import('./pages/ChainTrace'));
+const UploadView = lazy(() => import('./pages/UploadView'));
+const ObfuscationView = lazy(() => import('./pages/ObfuscationView'));
+const DeadCodeView = lazy(() => import('./pages/DeadCodeView'));
 
 const PageLoader = () => (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
@@ -77,6 +97,26 @@ const App: React.FC = () => (
         <Route path="diff" element={<ProjectDiff />} />
         <Route path="hierarchy" element={<HierarchyView />} />
         <Route path="strings-intel" element={<StringIntelligence />} />
+        <Route path="security" element={<SecurityView />} />
+        <Route path="entrypoints" element={<EntryPointsView />} />
+        <Route path="frameworks" element={<FrameworksView />} />
+        <Route path="crypto" element={<CryptoChains />} />
+        <Route path="network" element={<NetworkView />} />
+        <Route path="taint" element={<TaintView />} />
+        <Route path="anti-re" element={<AntiREView />} />
+        <Route path="attack-surface" element={<AttackSurfaceView />} />
+        <Route path="malware" element={<MalwareView />} />
+        <Route path="config-security" element={<ConfigAuditView />} />
+        <Route path="secrets" element={<SecretsView />} />
+        <Route path="similarity" element={<SimilarityView />} />
+        <Route path="background" element={<BackgroundView />} />
+        <Route path="permissions-flow" element={<PermissionsFlowView />} />
+        <Route path="resource-refs" element={<ResourceRefsView />} />
+        <Route path="jni-interaction" element={<JniView />} />
+        <Route path="chain" element={<ChainTrace />} />
+        <Route path="upload" element={<UploadView />} />
+        <Route path="obfuscation" element={<ObfuscationView />} />
+        <Route path="deadcode" element={<DeadCodeView />} />
       </Route>
     </Routes>
     </Suspense>

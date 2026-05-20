@@ -7,6 +7,7 @@ import type {
   SkillDependenciesResult, SkillConflictsResult, SkillComplementsResult,
   SkillCoverageResult, SkillImpactResult, SkillSubstitutesResult,
   SkillGraphAnalysis, ImportSkillsResult,
+  SecurityAssessmentResult, EntryPointResult, PatternDetectionResult,
 } from '../types';
 
 const api = axios.create({
@@ -259,6 +260,78 @@ export async function findSkillSubstitutes(skillId: string, projectId?: string):
 
 export async function analyzeSkillGraph(projectId?: string): Promise<SkillGraphAnalysis> {
   const res = await api.get<ApiResponse<SkillGraphAnalysis>>('/skills/graph/analysis', {
+    params: { ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+// ==================== Advanced Analysis API ====================
+
+export async function getSecurityAssessment(projectId?: string): Promise<SecurityAssessmentResult> {
+  const res = await api.get<ApiResponse<SecurityAssessmentResult>>('/graph/security', {
+    params: { ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function getEntryPoints(projectId?: string): Promise<EntryPointResult> {
+  const res = await api.get<ApiResponse<EntryPointResult>>('/graph/entrypoints', {
+    params: { ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function detectFrameworkPatterns(projectId?: string): Promise<PatternDetectionResult> {
+  const res = await api.get<ApiResponse<PatternDetectionResult>>('/graph/frameworks', {
+    params: { ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function scanMalware(projectId?: string): Promise<Record<string, unknown>> {
+  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/malware', {
+    params: { ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function extractSecrets(projectId?: string): Promise<Record<string, unknown>> {
+  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/secrets', {
+    params: { ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function analyzeAntiRE(projectId?: string): Promise<Record<string, unknown>> {
+  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/anti-re', {
+    params: { ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function analyzeBackgroundTasks(projectId?: string): Promise<Record<string, unknown>> {
+  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/background', {
+    params: { ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function analyzeJniInteraction(projectId?: string): Promise<Record<string, unknown>> {
+  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/jni-interaction', {
+    params: { ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function getClassHierarchy(nodeId: string, projectId?: string): Promise<Record<string, unknown>> {
+  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/hierarchy', {
+    params: { nodeId, ...(projectId ? { projectId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function analyzeStringIntelligence(projectId?: string): Promise<Record<string, unknown>> {
+  const res = await api.get<ApiResponse<Record<string, unknown>>>('/graph/strings-intel', {
     params: { ...(projectId ? { projectId } : {}) },
   });
   return res.data.data;

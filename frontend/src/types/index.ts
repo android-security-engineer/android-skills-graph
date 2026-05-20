@@ -301,3 +301,27 @@ export interface ImportSkillsResult {
   projectId: string;
   summary: string;
 }
+
+export interface SecurityAssessmentResult {
+  findings: Array<{ nodeId: string; name: string; type: string; layer: string; severity: string; category: string }>;
+  riskLevel: string;
+  highSeverityCount: number;
+  mediumSeverityCount: number;
+  totalFindings: number;
+  totalScanned: number;
+  summary: string;
+}
+
+export interface EntryPointResult {
+  entryPoints: Array<{ nodeId: string; name: string; nodeType: string }>;
+  totalEntryPoints: number;
+  countByType: Record<string, number>;
+  summary: string;
+}
+
+export interface PatternDetectionResult {
+  frameworks: Array<Record<string, unknown>>;
+  totalFrameworks: number;
+  categories: string[];
+  summary: string;
+}
