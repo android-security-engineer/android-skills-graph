@@ -164,6 +164,68 @@ server.tool("analyze_skill_graph", "Perform comprehensive analysis of the skill 
   return textResult(await callAPI("/api/v1/skills/analysis", { projectId: params.projectId }));
 });
 
+// ==================== Analysis Tools ====================
+
+server.tool("security_assessment", "Scan the skill knowledge graph for security-relevant nodes and assess risk level", {
+  projectId: z.string().optional().describe("Project ID to scope the assessment"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/security", { projectId: params.projectId }));
+});
+
+server.tool("entry_points", "Identify potential entry points in the skill knowledge graph: externally accessible nodes, public interfaces, and initial access paths", {
+  projectId: z.string().optional().describe("Project ID to scope the search"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/entrypoints", { projectId: params.projectId }));
+});
+
+server.tool("framework_detection", "Identify framework patterns and node type distribution in the skill knowledge graph", {
+  projectId: z.string().optional().describe("Project ID to scope the detection"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/frameworks", { projectId: params.projectId }));
+});
+
+server.tool("malware_scan", "Scan the skill knowledge graph for suspicious nodes that may indicate malware patterns", {
+  projectId: z.string().optional().describe("Project ID to scope the scan"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/malware", { projectId: params.projectId }));
+});
+
+server.tool("secrets_extraction", "Find nodes in the skill knowledge graph that may contain secrets, credentials, or sensitive data", {
+  projectId: z.string().optional().describe("Project ID to scope the extraction"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/secrets", { projectId: params.projectId }));
+});
+
+server.tool("anti_re_analysis", "Detect anti-reverse-engineering defenses in the skill knowledge graph: obfuscation, anti-debug, anti-emulator patterns", {
+  projectId: z.string().optional().describe("Project ID to scope the analysis"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/anti-re", { projectId: params.projectId }));
+});
+
+server.tool("background_tasks", "Analyze background operations in the skill knowledge graph: async tasks, threaded operations, scheduled processes", {
+  projectId: z.string().optional().describe("Project ID to scope the analysis"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/background", { projectId: params.projectId }));
+});
+
+server.tool("jni_interaction", "Identify JNI/native method interactions in the skill knowledge graph: native method calls, dynamic registration, and cross-boundary flows", {
+  projectId: z.string().optional().describe("Project ID to scope the analysis"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/jni-interaction", { projectId: params.projectId }));
+});
+
+server.tool("class_hierarchy", "Traverse EXTENDS and IMPLEMENTS edges for a node to show its class hierarchy: parent classes, interfaces, and subclasses", {
+  nodeId: z.string().describe("Node ID to traverse hierarchy for"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/hierarchy", { nodeId: params.nodeId }));
+});
+
+server.tool("string_intelligence", "Classify and assess risk of string constants in the skill knowledge graph: URLs, paths, keys, and suspicious patterns", {
+  projectId: z.string().optional().describe("Project ID to scope the analysis"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/strings-intel", { projectId: params.projectId }));
+});
+
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);

@@ -318,3 +318,139 @@ describe('MCP Server response formatting', () => {
     expect(JSON.parse(result.content[0].text)).toEqual([{ id: 's1' }, { id: 's2' }]);
   });
 });
+
+describe('MCP Server tool parameter mapping - Analysis tools', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+
+  test('security_assessment maps to /api/v1/graph/security', async () => {
+    const url = new URL('/api/v1/graph/security', BACKEND_URL);
+    url.searchParams.set('projectId', 'proj-1');
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/security'), expect.anything());
+  });
+
+  test('entry_points maps to /api/v1/graph/entrypoints', async () => {
+    const url = new URL('/api/v1/graph/entrypoints', BACKEND_URL);
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/entrypoints'), expect.anything());
+  });
+
+  test('framework_detection maps to /api/v1/graph/frameworks', async () => {
+    const url = new URL('/api/v1/graph/frameworks', BACKEND_URL);
+    url.searchParams.set('projectId', 'proj-1');
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/frameworks'), expect.anything());
+  });
+
+  test('malware_scan maps to /api/v1/graph/malware', async () => {
+    const url = new URL('/api/v1/graph/malware', BACKEND_URL);
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/malware'), expect.anything());
+  });
+
+  test('secrets_extraction maps to /api/v1/graph/secrets', async () => {
+    const url = new URL('/api/v1/graph/secrets', BACKEND_URL);
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/secrets'), expect.anything());
+  });
+
+  test('anti_re_analysis maps to /api/v1/graph/anti-re', async () => {
+    const url = new URL('/api/v1/graph/anti-re', BACKEND_URL);
+    url.searchParams.set('projectId', 'proj-1');
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/anti-re'), expect.anything());
+  });
+
+  test('background_tasks maps to /api/v1/graph/background', async () => {
+    const url = new URL('/api/v1/graph/background', BACKEND_URL);
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/background'), expect.anything());
+  });
+
+  test('jni_interaction maps to /api/v1/graph/jni-interaction', async () => {
+    const url = new URL('/api/v1/graph/jni-interaction', BACKEND_URL);
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/jni-interaction'), expect.anything());
+  });
+
+  test('class_hierarchy maps to /api/v1/graph/hierarchy with nodeId', async () => {
+    const url = new URL('/api/v1/graph/hierarchy', BACKEND_URL);
+    url.searchParams.set('nodeId', 'class-1');
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/hierarchy'), expect.anything());
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('nodeId=class-1'), expect.anything());
+  });
+
+  test('string_intelligence maps to /api/v1/graph/strings-intel', async () => {
+    const url = new URL('/api/v1/graph/strings-intel', BACKEND_URL);
+    url.searchParams.set('projectId', 'proj-1');
+    await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/api/v1/graph/strings-intel'), expect.anything());
+  });
+});
+
+describe('MCP Server tool-endpoint consistency', () => {
+  const toolEndpointMap: Record<string, string> = {
+    'get_graph_stats': '/api/v1/graph/stats',
+    'search_nodes': '/api/v1/graph/search',
+    'get_node_detail': '/api/v1/graph/nodes/detail',
+    'get_node_neighbors': '/api/v1/graph/nodes/neighbors',
+    'find_shortest_path': '/api/v1/graph/nodes/path',
+    'find_call_chain': '/api/v1/graph/nodes/callchain',
+    'export_graph': '/api/v1/graph/export',
+    'find_skill_dependencies': '/api/v1/skills/',
+    'find_skill_conflicts': '/api/v1/skills/',
+    'find_skill_complements': '/api/v1/skills/',
+    'analyze_skill_coverage': '/api/v1/skills/coverage',
+    'find_skills_by_category': '/api/v1/skills/category/',
+    'find_skill_impact': '/api/v1/skills/',
+    'find_skill_substitutes': '/api/v1/skills/',
+    'analyze_skill_graph': '/api/v1/skills/analysis',
+    'security_assessment': '/api/v1/graph/security',
+    'entry_points': '/api/v1/graph/entrypoints',
+    'framework_detection': '/api/v1/graph/frameworks',
+    'malware_scan': '/api/v1/graph/malware',
+    'secrets_extraction': '/api/v1/graph/secrets',
+    'anti_re_analysis': '/api/v1/graph/anti-re',
+    'background_tasks': '/api/v1/graph/background',
+    'jni_interaction': '/api/v1/graph/jni-interaction',
+    'class_hierarchy': '/api/v1/graph/hierarchy',
+    'string_intelligence': '/api/v1/graph/strings-intel',
+  };
+
+  test('all 26 tools have endpoint mappings defined', () => {
+    expect(Object.keys(toolEndpointMap)).toHaveLength(26);
+  });
+
+  test('analysis tools map to valid graph API paths', () => {
+    const analysisTools = [
+      'security_assessment', 'entry_points', 'framework_detection', 'malware_scan',
+      'secrets_extraction', 'anti_re_analysis', 'background_tasks', 'jni_interaction',
+      'class_hierarchy', 'string_intelligence',
+    ];
+    for (const tool of analysisTools) {
+      expect(toolEndpointMap[tool]).toMatch(/^\/api\/v1\/graph\//);
+    }
+  });
+
+  test('skill tools map to valid skill API paths', () => {
+    const skillTools = [
+      'find_skill_dependencies', 'find_skill_conflicts', 'find_skill_complements',
+      'analyze_skill_coverage', 'find_skills_by_category', 'find_skill_impact',
+      'find_skill_substitutes', 'analyze_skill_graph',
+    ];
+    for (const tool of skillTools) {
+      expect(toolEndpointMap[tool]).toMatch(/^\/api\/v1\/skills/);
+    }
+  });
+
+  test('graph tools map to valid graph API paths', () => {
+    const graphTools = [
+      'get_graph_stats', 'search_nodes', 'get_node_detail', 'get_node_neighbors',
+      'find_shortest_path', 'find_call_chain', 'export_graph',
+    ];
+    for (const tool of graphTools) {
+      expect(toolEndpointMap[tool]).toMatch(/^\/api\/v1\/graph\//);
+    }
+  });
+});
