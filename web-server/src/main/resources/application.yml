@@ -7,7 +7,7 @@ spring:
       max-file-size: ${MAX_FILE_SIZE:50MB}
       max-request-size: ${MAX_FILE_SIZE:50MB}
   datasource:
-    url: ${MYSQL_URI:jdbc:mysql://192.168.1.81:30306/skillsgraph?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    url: ${MYSQL_URI:jdbc:mysql://local-server-002:30306/skillsgraph?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
     username: ${MYSQL_USER:root}
     password: ${MYSQL_PASSWORD:nopasswd}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -20,7 +20,7 @@ spring:
         dialect: org.hibernate.dialect.MySQLDialect
   data:
     redis:
-      host: ${REDIS_HOST:192.168.1.81}
+      host: ${REDIS_HOST:local-server-002}
       port: ${REDIS_PORT:30379}
       password: ${REDIS_PASSWORD:}
 
