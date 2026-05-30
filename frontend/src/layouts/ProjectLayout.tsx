@@ -29,7 +29,6 @@ import {
   CopyOutlined,
   ClockCircleOutlined,
   SafetyCertificateOutlined,
-  FileSearchOutlined,
   ApiOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';

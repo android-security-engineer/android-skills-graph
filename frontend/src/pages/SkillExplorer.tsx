@@ -231,7 +231,7 @@ const SkillExplorer: React.FC = () => {
                             <Space direction="vertical" size={4}>
                               <Space>
                                 <Tag color={severityColors[c.severity] ?? 'default'}>{c.severity}</Tag>
-                                <Text>{c.skillA} <-> {c.skillB}</Text>
+                                <Text>{c.skillA} &lt;-&gt; {c.skillB}</Text>
                               </Space>
                               <Text type="secondary" style={{ fontSize: 12 }}>{c.description}</Text>
                             </Space>
