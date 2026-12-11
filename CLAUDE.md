@@ -1,57 +1,135 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Skills Graph
 
-Skills Knowledge Graph — AI 技能知识图谱查询引擎。
+Skills Knowledge Graph — AI 技能知识图谱查询引擎. A Neo4j-backed graph of skills/tools/concepts with a REST API and an MCP server for agent integration.
+
+> **Note on the codebase shape.** `README.md` is now accurate (it was rewritten to describe the Android RE knowledge-graph product — the old "Code Graph / APK `parser-smali`/`parser-native`" framing is gone). Those stale modules **never existed**; only historical planning docs under `docs/` (ROADMAP, `superpowers/plans/*`) still carry the old "Code Graph" vision — treat them as dated snapshots, not current state. The codebase is a *hybrid*: the data model is skills-oriented (Skill/Category/Concept/Tool nodes), but a large part of the API surface and frontend is reverse-engineering/security analysis (malware, secrets, anti-RE, JNI, frameworks, entrypoints). Both share the same generic node/edge graph.
 
 ## Architecture
 
-- **Backend**: Java 21, Spring Boot 3.3, Neo4j 5 (Maven multi-module)
-  - `graph-model` — Shared data models (BaseNode, BaseEdge)
-  - `skill-importer` — JSON/YAML skill definition import
-  - `graph-store` — Neo4j repository + skill analysis engines
-  - `web-server` — REST API controllers + MCP Server config
-- **Frontend**: React 19, Ant Design 6, TypeScript, Vite, AntV G6 (graph viz), ECharts
-- **MCP Server**: TypeScript, `@modelcontextprotocol/sdk`, tools for agent integration
+- **Backend**: Java 21, Spring Boot 3.3.5, Neo4j 5.26 (Maven multi-module, 4 modules)
+  - `graph-model` — Shared POJOs: `BaseNode`, `BaseEdge`, and node types under `model/nodes/` (`SkillNode`, `CategoryNode`, `ConceptNode`, `ToolNode`, `ParameterNode`)
+  - `skill-importer` — Parses/validates JSON/YAML skill definitions (`SkillImporter`, `SkillSchemaValidator` + `*Definition` records)
+  - `graph-store` — Neo4j access layer. **Nearly all query + analysis logic lives in one file: `GraphRepository.java` (~1500 lines)** — projects, paging, call chains, paths, skill relations, and every security/RE analyzer (`scanMalware`, `extractSecrets`, `analyzeAntiRE`, `analyzeJniInteraction`, `detectFrameworkPatterns`, etc.). `GraphStore`/`Neo4jClient` are thin driver wrappers.
+  - `web-server` — Spring Boot app (entry: `WebServerApplication`). 3 controllers, DTOs, JPA-style entities (`Project`, `ImportJob`), exception handling. **No MCP code here.**
+- **Frontend**: React 19, Ant Design 6, TypeScript, Vite, **AntV G6** for graph viz (ECharts has been removed — do not re-add). ~35 pages in `src/pages/`.
+- **MCP Server**: Standalone TypeScript app in `mcp-server/`, single file `src/index.ts`, `@modelcontextprotocol/sdk`. Registers **31 tools** that proxy the REST API over HTTP (`fetch` to `BACKEND_URL`, default `http://localhost:43230`). No direct DB access. **5 of them are write tools** (`create_node`/`update_node`/`delete_node`/`create_relation`/`delete_relation`) — see "Updating the knowledge base" below.
+
+> ⚠️ **Package-name inconsistency**: most modules use the `com.codegraph.*` package, **but `skill-importer` uses `com.skillsgraph.importer.*`**. Match the existing package when adding files to a module.
 
 ## Development
 
 ```bash
-# Backend (port 43230)
+# Backend (port 43230) — needs Neo4j running (see below)
 mvn spring-boot:run -pl web-server
 
-# Frontend (port 43231, proxies /api to backend)
+# Frontend (port 43231, Vite proxies /api -> backend)
 cd frontend && npm run dev
 
-# Tests
-mvn test -B                    # Backend
-cd frontend && npm test         # Frontend
-cd mcp-server && npm test       # MCP Server
-make test                       # Run all tests via Makefile
+# Neo4j for local dev
+docker run -d --name neo4j -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/password neo4j:5
 
-# Docker full stack
-docker compose up -d            # Neo4j + backend + frontend
+# Docker full stack (Neo4j + backend + frontend)
+docker compose up -d
 ```
+
+Makefile shortcuts: `make dev` (backend+frontend), `make build`, `make up`/`down`, `make test*`.
+
+### Tests
+
+```bash
+mvn test -B                                     # All backend modules
+mvn test -B -pl web-server                      # Single module
+mvn test -B -pl web-server -Dtest=GraphControllerTest          # Single class
+mvn test -B -pl web-server -Dtest=GraphControllerTest#methodName  # Single method
+
+cd frontend && npm test                         # All frontend (vitest run)
+cd frontend && npx vitest run src/pages/__tests__/Dashboard.test.tsx  # Single file
+
+cd mcp-server && npm test                        # MCP server (vitest)
+make test                                        # Everything
+```
+
+Backend config via env: `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, `SERVER_PORT`, `UPLOAD_DIR` (see `.env.example`).
 
 ## Key Conventions
 
-- All API responses use `{ success, message, data }` envelope via `ApiResponse<T>` record
-- Exceptions propagate to `@ControllerAdvice` (NodeNotFoundException → 404, Neo4j errors → 503)
-- `@Validated` on controller with `@Min/@Max` bounds on depth (1-20), limit (1-500), offset (min 0)
-- Every endpoint has `@Operation` OpenAPI annotation for Swagger UI at `/swagger-ui.html`
-- Frontend pages in `src/pages/`, types in `src/types/index.ts`, API calls in `src/services/api.ts`
-- MCP tools proxy REST API endpoints — no direct database access
-- Project isolation: all graph queries support optional `projectId` parameter
+- All API responses use the `{ success, message, data }` envelope via the `ApiResponse<T>` record.
+- Exceptions propagate to `GraphExceptionHandler` (`@ControllerAdvice`): `NodeNotFoundException` → 404, `DatabaseUnavailableException`/Neo4j errors → 503.
+- Controllers are `@Validated` with `@Min/@Max` bounds (depth 1–20, limit 1–500, offset ≥ 0). Every endpoint has an `@Operation` annotation; Swagger UI at `/swagger-ui.html`.
+- **Repository methods return `Map<String,Object>` / `List<Map<String,Object>>`**, not typed entities — graph results are shaped as untyped maps end-to-end.
+- **Project isolation**: graph queries take an optional `projectId` parameter to scope to one imported project. **Every traversing read query is now `projectId`-scoped** — when `projectId` is supplied, the anchor is matched by `{id, projectId}` and var-length paths carry a containment guard (`ALL(x IN nodes(path) WHERE x.projectId = $projectId)`), so multi-hop traversals **cannot leak across cross-KB / `CONTAINS` edges** into another knowledge base. Omitting `projectId` (null/empty) keeps the legacy global view (backward compatible). This covers `neighbors`, `path`, `callchain`, `callers`, `reachability`, `hierarchy`, and all 5 skill queries (`dependencies`/`conflicts`/`complements`/`impact`/`substitutes`) — on both `GraphController` and `SkillController`. **Single-node ops are also `projectId`-scoped** now: `findNodeById` (`GET /nodes/detail?projectId=`), `renameNode`/`annotateNode` (optional `projectId` in the `PUT` body) anchor on `{id, projectId}` when supplied — disambiguating the same `id` across knowledge bases under composite `(projectId, id)` identity. Omitting `projectId` everywhere keeps the legacy global view.
+- Frontend: pages in `src/pages/`, all API calls in `src/services/api.ts`, shared types in `src/types/index.ts`.
+- MCP tools must proxy a REST endpoint — never talk to Neo4j directly.
+- **Search is case-insensitive substring match.** `searchNodes` and `findNodesPaged`'s search filter lower-case the needle in Java (`Locale.ROOT`) and wrap each haystack field in Cypher `toLower(...) CONTAINS $q` — so `frida` matches a node named `Frida` (previously case-*sensitive*, a silent correctness gap). Fields matched: `name`/`id`/`displayName` (search) and `name`/`displayName` (paged). `ensureSchema` also provisions a `codenode_name` **range index** (`FOR (n:CodeNode) ON (n.name)`) that backs `ORDER BY n.name` in `findNodesPaged`. Tests: gated `GraphSchemaNeo4jTest#searchIsCaseInsensitive` (+ `codenode_name` index assertion).
+
+## REST API (base `/api/v1`)
+
+Three controllers, each with its own base path:
+- **`GraphController` (`/api/v1/graph`)** — the bulk of the API: `/stats`, `/nodes`, `/nodes/{detail,neighbors,callchain,callers,path,reachability}`, `/search`, `/strings`, `/strings-intel`, `/patterns/{pattern}`, `/full`, `/export`, `/batch`, `PUT /nodes/{rename,annotate}`, **fine-grained write CRUD** (`POST /nodes`, `DELETE /nodes/{id}`, `POST /edges`, `DELETE /edges` — see "Updating the knowledge base"), plus security/RE analyzers: `/security`, `/malware`, `/secrets`, `/anti-re`, `/frameworks`, `/entrypoints`, `/jni-interaction`, `/background`, `/coverage`, `DELETE /clear`.
+- **`SkillController` (`/api/v1/skills`)** — `/graph`, `/coverage`, `/category/{category}`, `/{skillId}/{dependencies,conflicts,complements,substitutes,impact}`.
+- **`ProjectController` (`/api/v1/projects`)** — CRUD + `POST /import` and `GET /import/{jobId}/status` (async import driven by `ImportTaskService` → `skill-importer`); plus **knowledge-base relations**: `POST /{projectId}/relations` (`{target, type, description}`), `GET /{projectId}/relations`, `DELETE /{projectId}/relations/{targetId}` (optional `?type=`).
+- **Cross-KB node links** live on `GraphController`: `POST /api/v1/graph/nodes/cross-link` (`{sourceProjectId, sourceId, targetProjectId, targetId, type, description}` — both nodes must already exist, else 404) and `GET /api/v1/graph/cross-kb-links?projectId=...`.
 
 ## Skill Schema
 
-Skills are defined in JSON/YAML with this structure:
+Skills are defined in JSON/YAML and imported via `skill-importer`:
 - **SkillNode**: id, name, description, category, version, parameters, capabilities
-- **CategoryNode**: id, name, description, parent (hierarchical categories)
+- **CategoryNode**: id, name, description, parent (hierarchical)
 - **ToolNode**: id, name, description, toolType (mcp/claude-skill/custom)
 - **ConceptNode**: id, name, description, domain
 - **ParameterNode**: id, name, type, required, defaultValue, description
 
-Edge types: DEPENDS_ON, CONFLICTS_WITH, COMPLEMENTS, EXTENDS, USES_TOOL, BELONGS_TO, IMPLEMENTS, REQUIRES_PARAM
+Edge types: `DEPENDS_ON`, `CONFLICTS_WITH`, `COMPLEMENTS`, `EXTENDS`, `USES_TOOL`, `BELONGS_TO`, `IMPLEMENTS`, `REQUIRES_PARAM`
 
-## API Endpoints
+> **Edges are stored with their native Neo4j relationship type** (e.g. `[:DEPENDS_ON]`), sanitized via `GraphRepository.sanitizeRelType`. The typed skill-relation queries (`findSkillDependencies`/`Conflicts`/`Complements`) traverse those native types — storing everything as a generic `:RELATED` edge silently breaks them.
 
-Key groups: `/stats`, `/nodes/*`, `/search`, `/strings`, `/patterns/*`, `/chain/*`, `/batch`, `/export`, `/skills/*`
+> **Relation directional semantics are centralized in `graph-model`'s `RelationSemantics`** (package `com.codegraph.model.edges`). `CONFLICTS_WITH` and `COMPLEMENTS` are domain-**symmetric** (A↔B); the other 6 types are **directed**. Edges are always *stored* directed (the import format only writes the declared direction) — symmetry is a **query-time** concern. `GraphRepository.relPattern(relType)` is the single source of truth: it emits an **undirected** Cypher fragment `-[:\`T\`]-` for symmetric types and a **directed** `-[:\`T\`]->` for the rest (type is back-quoted/inlined — pass a `sanitizeRelType`'d or known-safe literal). All three skill-relation matchers route through it: `findSkillConflicts`/`findSkillComplements` (already undirected — no behavior change) and `analyzeSkillCoverage` (the **fix**: its `COMPLEMENTS`/`CONFLICTS_WITH` counts were directed/out-edge-only, so a node only ever the *target* of a symmetric relation under-counted; `DEPENDS_ON` stays directed). Tests: `RelationSemanticsTest` (pure unit, lives in graph-store since graph-model has no junit dep) + gated `RelationDirectionNeo4jTest` (single-direction `B→A` edges; proves A's symmetric counts = 1 while `DEPENDS_ON` direction is preserved). The same fix round also corrected a pre-existing **double-`WHERE`** bug in `analyzeSkillCoverage`'s `projectId`-scoped branch (`projectFilter` now ` AND …`, not ` WHERE …`, since the base query already has `WHERE n.type='Skill'`).
+
+> **Relation strength is normalized to a first-class numeric `weight` in `[0,1]`.** The raw `strength` field is a free-form `String` with two incompatible encodings across seed files — ordinal labels (`"strong"`/`"medium"`/`"weak"`, used by `android-knowledge-graph.json`) and numeric strings (`"0.8"`/`"0.6"`, used by `sample-skills.json`). `graph-model`'s `RelationStrength.normalize(String)` (same pure-static pattern as `RelationSemantics`) collapses both to a `Double`: ordinals map `weak→0.33 / medium→0.66 / strong→1.0` (case/whitespace-insensitive), numeric strings parse + clamp to `[0,1]`, and `null`/blank/unparseable → `null`. `SkillRelationEdge.toProperties()` emits `weight` **alongside** the original `strength` string (omitting `weight` when normalize returns null — no fabricated default); it lands via the existing `SET r += $props` channel, no `importEdges` change. The two queries that return per-edge maps now project it: `findSkillDependencies` and `findFullGraph` edge literals carry `weight: rel.weight, strength: rel.strength, description: rel.description`. **Additive & backward-compatible**: seed data is not rewritten, `strength` is preserved for display, edges without strength simply lack `weight`. Frontend `types/index.ts` corrected to match (`SkillRelation.strength: string` not `number`, added `weight?: number`; `GraphEdge` gained optional `weight`/`strength`/`description`) — no runtime consumer yet. Tests: `RelationStrengthTest` (pure unit — numeric parse/clamp, ordinal mapping, case/whitespace, null/garbage→null) + gated `EdgeWeightNeo4jTest` (imports `DEPENDS_ON` edges with `"strong"`→weight 1.0 and `"0.4"`→weight 0.4, asserts `findSkillDependencies` surfaces both weight and original strength). Follow-ups not done: weighted shortest-path, exposing per-edge weight in `findSkillImpact`'s `edgeBreakdown`, seed single-encoding rewrite. (Per-edge weight in conflicts/complements + weighted ordering — **done**, see next note. Ordinal synonym extension — **done**, see below. Frontend consumption — **done**, see "Frontend weight consumption".)
+
+> **Ordinal strength vocabulary extended to real-world synonyms (non-rescaling).** `RelationStrength.LABELS` grew from the 3 historical ordinals to a `Map.ofEntries(...)` of synonyms folded onto **four fixed anchors** (`0.0 / 0.33 / 0.66 / 1.0`): `none/nil/no/na/zero → 0.0`, `weak/low/minor/slight → 0.33`, `medium/moderate/mid/normal/average → 0.66`, `strong/high/major/critical/essential/vital/"very strong" → 1.0`. A new package-private `canonicalLabel(String)` lower-cases (Locale.ROOT) and collapses any run of `-`/`_`/whitespace to a single space **before** the map lookup, so `very-strong`, `very_strong`, `VERY STRONG` and `  very   strong  ` all resolve alike. **Non-rescaling**: the 3 historical anchors keep their exact prior values (`weak=0.33/medium=0.66/strong=1.0`) — only *more words are recognised*, no value moves; `0.0` ("none", explicit no-strength) stays distinct from `null` (unknown/unparseable). Numeric-string parse+clamp unchanged. Tests: `RelationStrengthTest` gained `synonymsFoldOntoTheThreeHistoricalAnchors`, `explicitNoneMapsToZeroDistinctFromUnknownNull`, `multiwordLabelsAreSeparatorAgnostic`.
+
+> **Symmetric relation queries now surface and order by `weight`.** `findSkillConflicts`/`findSkillComplements` previously returned bare DISTINCT node properties — the edge's `weight`/`strength` were dropped (only `findSkillDependencies`/`findFullGraph` carried them). They now bind the (undirected, symmetric) edge via a new **variable-binding `relPattern(relType, varName)` overload** (`-[r:\`T\`]-` / `-[r:\`T\`]->`; the old single-arg form delegates with `varName=""`), and project the edge's `weight`/`strength`/`description` **flattened onto** the node via Cypher map projection `conflict{.*, weight: r.weight, …}` — non-destructive since nodes never carry those keys, so existing consumers see the same node props plus three new fields. Results are **ordered by `coalesce(r.weight, 0) DESC`** (strongest synergy/conflict first; unweighted edges sort last) — the first place `weight` actually drives query *semantics* rather than being passed through. Undirected matching is preserved: an edge declared only `X→Y` is still found from `Y` with the same weight. Frontend `SkillConflict`/`SkillComplement` gained optional `weight?`/`strength?` (no runtime consumer yet). Tests: gated `SymmetricRelationWeightNeo4jTest` (COMPLEMENTS `strong`/`weak` + CONFLICTS_WITH `0.7`; asserts weight exposure, descending order, and reverse-direction symmetry). `findSkillImpact` still aggregates by type (no per-edge map) — left for a follow-up.
+
+> **Weighted transitive dependency strength (`pathStrength`).** `findSkillDependencies` now consumes `weight` in **multi-hop traversal**, not just per-edge display: a second Cypher query (run in the same read tx) computes, for each reachable dep, the **product of `DEPENDS_ON` edge weights along the path** (decay — indirect deps are weaker) and takes `max` across all paths to that dep (strongest path wins). `reduce(s = 1.0, rel IN relationships(path) | s * rel.weight)` **propagates null when any hop lacks `weight`** (honest "unknown" — no fabricated neutral default), and `max()` ignores those null rows, so a dep keeps its strongest *fully-weighted* path's strength or gets **no** `pathStrength` at all if no path to it is fully weighted. The value is merged onto each dependency node's map (Java side rebuilds the node maps since driver maps are immutable; nodes lacking a computable strength simply omit the key). Backward-compatible: `nodes`/`edges`/`totalDependencies` unchanged, `pathStrength` is purely additive (frontend `GraphNode` already has an index signature). Tests: gated `WeightedDependencyPathNeo4jTest` (a→b 0.5, b→c 0.8, a→c 0.3, a→d unweighted, d→e 0.9 ⟹ b=0.5, c=max(0.4,0.3)=0.4, d/e have no `pathStrength`). Not done: weighted *shortest-path* (this is path-strength decay, not Dijkstra), ordering deps by strength, frontend consumption.
+
+> **Weight-aware impact analysis (`findSkillImpact`).** `findSkillImpact` was the **last** skill-relation query not consuming `weight` (it aggregated the blast-radius edges by type into `edgeBreakdown` with a bare `usageCount`) — so the weight model now closes over the whole skill-relation surface. Its `edgeBreakdown` edge query was **rewritten to aggregate over DISTINCT edges** (`UNWIND relationships(path) AS rel WITH DISTINCT rel …`), which both (a) **fixes a pre-existing over-count** — the old `UNWIND rels … count(*)` counted an edge once *per path it appeared on* (path-multiplied), so a shared edge inflated `usageCount`; it is now the true number of distinct edges of that type — and (b) lets per-type weight stats be computed correctly: each entry gains `weightedCount` (`count(rel.weight)` — how many of those edges carry a weight), `totalWeight` (`sum(coalesce(rel.weight,0.0))`), and `avgWeight` (`avg(rel.weight)`, **omitted** when `weightedCount=0` — no fabricated default, same null-honesty as `pathStrength`). The response also gains aggregate **blast mass**: `weightedEdgeCount` and `totalEdgeWeight` (summed in Java from the breakdown, both rounded via new static `round4`). Backward-compatible & additive: `affectedByType`/`totalAffectedNodes`/`riskLevel`/`summary` unchanged, `usageCount` still present (now correct). No test or runtime consumer pinned the old over-counted `usageCount` (controller tests mock the map; the frontend `SkillImpactResult` type is already divergent — references nonexistent `directlyAffected`/`affectedSkills`). Tests: gated `WeightedImpactNeo4jTest` (DEPENDS_ON×3 with strong/0.5/none + USES_TOOL×1 ⟹ DEPENDS_ON usageCount=3, weightedCount=2, totalWeight=1.5, avgWeight=0.75; USES_TOOL has no `avgWeight`; response `weightedEdgeCount`=2, `totalEdgeWeight`=1.5). Not done: weighted *shortest-path*, ordering deps by strength, frontend type-contract fix for impact + actually consuming weight.
+
+> **Frontend weight consumption (the viz now *shows* strength).** The modeled edge `weight` is no longer inert on the frontend — two runtime consumers close the loop. (1) **Graph viz edge thickness** — `components/GraphChart.tsx` exports two pure helpers: `edgeLineWidth(weight, isRelationEdge)` maps a relation edge's `weight∈[0,1]` to a stroke width across `[1.2, 4.5]` (weak→thin, strong→thick), **backward-compatible** (structural/`CONTAINS` edges stay `0.8`, a relation edge with no/invalid weight keeps the historical `1.5`, so unweighted graphs look unchanged); `edgeLabelText(type, weight, strength)` appends `· <weight>` (else `· <strength>`) to a highlighted edge's label. (2) **Relation strength badges** — `pages/SkillExplorer.tsx` renders a `strength:` `Tag` on each conflict/complement card, colored by tier (conflicts warm: default→orange→volcano; complements cool: default→cyan→green), reinforcing the backend's `weight DESC` ordering. Both consume shared pure helpers in **`utils/strength.ts`**: `strengthLabel(weight, strength)` (numeric weight wins, trailing zeros trimmed; falls back to raw `strength`; `null` when nothing usable → caller omits the badge) and `strengthTier(weight)` (buckets to `weak`/`medium`/`strong` at the 0.34/0.67 anchor midpoints; `null` when unknown). Tests: `utils/__tests__/strength.test.ts` (label precedence/trim/null, tier thresholds) + `components/__tests__/GraphChart.test.tsx` (edgeLineWidth back-compat defaults + monotonic mapping, edgeLabelText). All 21 frontend test files / 108 tests green; `tsc --noEmit` clean. (Note: `npm run build`'s `tsc -b` step has a **pre-existing** unrelated break — `StringIntelligence.test.tsx` lacks vitest globals + `vite.config.ts` `manualChunks` typing — not introduced here.) Not done: consuming `pathStrength` (dep decay) and the impact `weightedEdgeCount`/`totalEdgeWeight` in the UI; fixing the divergent `SkillImpactResult` frontend type.
+
+## Updating the knowledge base (fine-grained write CRUD)
+
+The KB is **editable at the single-node/single-edge grain** — humans do it in the web UI, agents do it via MCP or REST. This is the complement to bulk `import` (whole-file) and to the analysis reads.
+
+- **Repository (`GraphRepository`)**: 4 methods sit next to `nodeExists` — `upsertNode(projectId,id,type,props)` (MERGE on `(projectId,id)` + hub + `CONTAINS` + per-type label; calls `updateProjectCounts` when scoped), `deleteNode(projectId,id)` (`DETACH DELETE`, returns whether anything was deleted), `upsertEdge(projectId,sourceId,targetId,type,props)` (**MATCH both endpoints, never MERGE the nodes** → returns `null` if an endpoint is missing; normalizes `strength`→`weight` via `RelationStrength.normalize`; MERGEs a *directed* `-[r:\`type\`]->`), `deleteEdge(projectId,sourceId,targetId,type)` (undirected `-` for symmetric types, else `->`). Declared on the `GraphStore` interface too.
+- **REST (`GraphController`)**: `POST /api/v1/graph/nodes` (upsert, JSON body with `id` required — missing `id` → `ApiResponse.error`), `DELETE /api/v1/graph/nodes/{id}?projectId=` (404 if nothing deleted), `POST /api/v1/graph/edges` (`{sourceId,targetId,type,strength?,description?,projectId?}` — a `null` from a missing endpoint → `NodeNotFoundException`→404), `DELETE /api/v1/graph/edges?sourceId=&targetId=&type=&projectId=`.
+- **MCP (5 write tools)**: `create_node`/`update_node` (both → `POST /graph/nodes`), `delete_node`, `create_relation`, `delete_relation` — via a `writeAPI(path, method, {body,params})` helper that unwraps the envelope. Enumerated node/edge types in the zod schemas.
+- **Frontend GUI**: `SkillManager.tsx` — "New Node"/"New Relation" buttons open Ant Design `Modal`+`Form`; per-row Edit + danger-`Popconfirm` Delete in an Actions column; `api.ts` exposes `upsertNode`/`deleteNode`/`upsertEdge`/`deleteEdge` (+ `NodeInput`/`EdgeInput`). A 404 on relation-create surfaces "Both nodes must exist first".
+- **Claude Skill**: `.claude/skills/update-knowledge-graph/SKILL.md` teaches an agent the write workflow (inspect → upsert nodes → wire edges → verify), the model invariants, and the endpoint/MCP-tool map.
+- **Invariants preserved**: edges are stored with native Neo4j types (so typed skill-relation queries keep working), symmetric `COMPLEMENTS`/`CONFLICTS_WITH` delete undirected, `strength`→`weight` normalization runs on write, and single-KB stats stay isolated (`CONTAINS`/cross-KB edges excluded).
+- Tests: gated `NodeEdgeCrudNeo4jTest` (7 — create-then-update, hub containment + count, delete + miss report, strength→weight, missing-endpoint→null, directed vs symmetric delete), `GraphControllerTest` (+9 write-endpoint tests), MCP `index.test.ts` (31-tool count + write-tool endpoint mapping), frontend `api.test.ts` (4 write-call shapes).
+
+## Knowledge-base modeling (the "库" layer)
+
+A **knowledge base = project = `projectId`**, and it is a first-class graph citizen:
+- Each KB has a `:Project` **hub node** keyed by `id` (constraint `project_id IS UNIQUE`). The hub **owns its content** via `(:Project)-[:CONTAINS]->(:CodeNode)`, kept alongside the `projectId` property so you can traverse from a library to its nodes. `importNodes` MERGEs the hub once + a `CONTAINS` per node; `ensureSchema` backfills hubs/CONTAINS for pre-existing data idempotently.
+- `ProjectController.createProject` calls `GraphStore.upsertKnowledgeBase(id, name, description)` so the **JPA `Project` and the Neo4j hub share one id** (bridging the two Project notions). `deleteProject` uses `DETACH DELETE` on the hub (it now carries edges).
+- **KB↔KB relations**: `(:Project)-[:TYPE]->(:Project)` via `linkKnowledgeBases`/`getKnowledgeBaseRelations`/`unlinkKnowledgeBases` (native-typed, fallback `RELATES_TO`).
+- **Cross-KB node links**: `linkNodesAcrossKnowledgeBases` connects two *existing* nodes in different KBs (MATCH, not MERGE — missing endpoint → `null` → controller throws `NodeNotFoundException`→404), tagging the edge `crossKb=true` + source/target projectIds.
+- **Declaring cross-KB links at import time**: a relation in the import/seed format may carry an optional `target_project` (`RelationDefinition.targetProject`). When present and ≠ the project being imported, `SkillImporter.buildGraph` routes it to `SkillGraph.crossKbLinks()` (a `List<CrossKbLink>` in `graph-model`) **instead of** an in-graph edge. After `importNodes`/`importEdges`, both `ImportTaskService` and `GraphSeeder` call `materializeCrossKbLinks` → `linkNodesAcrossKnowledgeBases` for each; a link whose target node isn't imported yet is **skipped (logged), not fatal**, so KB import order is forgiving. Backward-compatible: existing single-KB seed files (no `target_project`) are unaffected. (KB↔KB `(:Project)-[:TYPE]->(:Project)` relations still have **no** import-format syntax — the seed file is a bare JSON array with nowhere to hang KB-level metadata; create them via `POST /api/v1/projects/{id}/relations`.)
+- **Key invariant**: single-KB stats (`getStats`/`updateProjectCounts`) match `(a:CodeNode {projectId})-[r]->(b:CodeNode {projectId})` with **one** projectId, so `CONTAINS` edges (from `:Project`) and cross-KB edges (different projectIds) are **auto-excluded** — they never pollute per-library counts.
+- Tests: `KnowledgeBaseGraphNeo4jTest` (connectivity-gated, same pattern as the others) proves hub/CONTAINS, KB relations both directions, the cross-KB stats invariant, and `DETACH DELETE`. `CrossKbImportNeo4jTest` (web-server, gated) proves the import-format `target_project` path end-to-end: importer → `linkNodesAcrossKnowledgeBases` → `getCrossKbLinks`, plus that scoped traversal doesn't leak across the imported cross-KB edge. `SkillImporterTest` covers the pure parse/routing (cross-project relation → `crossKbLinks`, not `edges`).
+
+## Bundled Android knowledge graph
+
+The flagship dataset is `web-server/src/main/resources/seed/android-knowledge-graph.json` — **~145 nodes / 68 skills** (23 categories, 20 tools, 31 concepts, 3 params, 127 relations) spanning **Android development** (fundamentals, components, UI/Compose, data, concurrency, networking, build, hardening, **system internals** — Binder/Zygote/ART/SELinux) and **reverse-engineering** (static/dynamic analysis, smali/bytecode & **DEX format**, native/JNI, unpacking + **memory-dump/frida-dexdump/invoke-based/dex-fixup**, SSL-pinning bypass, protocol/**sign-algorithm** analysis, anti-RE + **anti-debug/root/frida detection bypass**, **obfuscation/deobfuscation**, **packing (壳) principles**, **emulation (unidbg/qiling)**, **crypto (识别/白盒/密钥提取)**, **malware triage**), wired together with all 8 edge types (e.g. `unpacking → dynamic-frida → static-analysis-jadx → android-fundamentals`).
+
+> **The seed JSON is generated, not hand-edited.** `scripts/build_android_re_kb.py` is its authoritative source: it preserves the first 23 hand-written skills (asserted by tests) and appends the rest, validating referential integrity (every relation target must resolve; no dup ids) and printing counts. Regenerate with `python3 scripts/build_android_re_kb.py`; `--check` validates without writing. Add knowledge by appending `S(...)`/`R(...)` entries there.
+
+- `GraphSeeder` (an `ApplicationRunner`) loads it on startup when `app.seed.enabled=true` (idempotent MERGE; `app.seed.force=true` re-imports; `app.seed.project-id` defaults to `android-knowledge-graph`).
+- Node IDs are namespaced by the importer: `Skill:skill:<id>`, `Category:skill:<cat>`, `Tool:skill:<id>`, etc. Query the REST API with the **full** namespaced id (e.g. `GET /api/v1/skills/Skill:skill:unpacking/dependencies`).
+- Tests: `AndroidKnowledgeGraphSeedTest` (pure parse/shape, no DB — **lower-bound** count asserts, not exact, since the KB grows). `GraphRepositoryNeo4jTest` + `AndroidKnowledgeGraphImportTest` are **connectivity-gated** — they `assumeTrue` a reachable Neo4j (`NEO4J_TEST_URI`, default `bolt://localhost:7687`, neo4j/password) and **skip cleanly** when none is present, so they run in the normal `mvn test` but never break a DB-less CI. They prove typed edges land and the skill-relation queries return real data end-to-end.

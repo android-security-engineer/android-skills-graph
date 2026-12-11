@@ -26,14 +26,14 @@ function renderAbout() {
 }
 
 describe('About', () => {
-  test('renders About Code Graph title', () => {
+  test('renders About Skills Graph title', () => {
     renderAbout();
-    expect(screen.getByText('About Code Graph')).toBeInTheDocument();
+    expect(screen.getByText('About Skills Graph')).toBeInTheDocument();
   });
 
   test('renders description paragraph', () => {
     renderAbout();
-    expect(screen.getByText(/Code Graph is a code lineage visualization system/)).toBeInTheDocument();
+    expect(screen.getByText(/Skills Graph is an Android/)).toBeInTheDocument();
   });
 
   test('renders Tech Stack card', () => {
@@ -58,10 +58,8 @@ describe('About', () => {
   test('renders module descriptions', () => {
     renderAbout();
     expect(screen.getByText('graph-model')).toBeInTheDocument();
-    expect(screen.getByText('parser-smali')).toBeInTheDocument();
-    expect(screen.getByText('parser-native')).toBeInTheDocument();
-    expect(screen.getByText('parser-apk')).toBeInTheDocument();
-    expect(screen.getByText('cross-layer')).toBeInTheDocument();
+    expect(screen.getByText('skill-importer')).toBeInTheDocument();
+    expect(screen.getByText('mcp-server')).toBeInTheDocument();
     expect(screen.getByText('graph-store')).toBeInTheDocument();
     expect(screen.getByText('web-server')).toBeInTheDocument();
   });

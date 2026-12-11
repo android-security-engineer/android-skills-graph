@@ -12,7 +12,6 @@ import {
   SearchOutlined,
   BugOutlined,
   KeyOutlined,
-  ShieldOutlined,
   ClockCircleOutlined,
   ApiOutlined,
 } from '@ant-design/icons';
@@ -135,8 +134,8 @@ const Dashboard: React.FC = () => {
           </Card>
         </Col>
         <Col span={6}>
-          <Card hoverable onClick={() => navigate(`${base}/upload`)} style={cardStyle} styles={{ body: { padding: 20 } }}>
-            <Statistic title="Upload" value="APK"
+          <Card hoverable onClick={() => navigate(`${base}/skills/map`)} style={cardStyle} styles={{ body: { padding: 20 } }}>
+            <Statistic title="Skill Map" value="Graph"
               prefix={<CloudUploadOutlined style={{ color: '#d97706' }} />}
               valueStyle={{ fontSize: 24, color: '#d97706' }} />
           </Card>
@@ -225,7 +224,7 @@ const Dashboard: React.FC = () => {
             {analysisSummary.antiRE && (
               <Col xs={12} sm={8} md={4}>
                 <Card hoverable size="small" onClick={() => navigate(`${base}/anti-re`)} style={{ textAlign: 'center' }}>
-                  <ShieldOutlined style={{ fontSize: 22, color: '#8b5cf6' }} />
+                  <SafetyOutlined style={{ fontSize: 22, color: '#8b5cf6' }} />
                   <div style={{ marginTop: 4, fontSize: 13 }}>Anti-RE</div>
                   <Tag color={Number(analysisSummary.antiRE.totalDefenses) > 0 ? 'purple' : 'default'} style={{ fontSize: 10 }}>
                     {String(analysisSummary.antiRE.totalDefenses ?? 0)} defenses
@@ -274,9 +273,9 @@ const Dashboard: React.FC = () => {
           </Card>
         </Col>
         <Col xs={12} sm={6}>
-          <Card hoverable size="small" onClick={() => navigate(`${base}/graph`)} style={{ textAlign: 'center' }}>
+          <Card hoverable size="small" onClick={() => navigate(`${base}/skills/map`)} style={{ textAlign: 'center' }}>
             <ApartmentOutlined style={{ fontSize: 24, color: '#8b5cf6' }} />
-            <div style={{ marginTop: 4, fontSize: 13 }}>Call Graph</div>
+            <div style={{ marginTop: 4, fontSize: 13 }}>Skill Map</div>
           </Card>
         </Col>
         <Col xs={12} sm={6}>
@@ -294,7 +293,7 @@ const Dashboard: React.FC = () => {
               const data = await exportGraph('json', projectId);
               const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
               const url = URL.createObjectURL(blob);
-              const a = document.createElement('a'); a.href = url; a.download = `codegraph-export-${projectId || 'all'}.json`; a.click();
+              const a = document.createElement('a'); a.href = url; a.download = `skillsgraph-export-${projectId || 'all'}.json`; a.click();
               URL.revokeObjectURL(url);
             } catch { /* ignore */ }
           }}>Export JSON</Button>
@@ -309,7 +308,7 @@ const Dashboard: React.FC = () => {
               const csv = [headers.join(','), ...nodes.map((n) => headers.map((h) => JSON.stringify(n[h] ?? '')).join(','))].join('\n');
               const blob = new Blob([csv], { type: 'text/csv' });
               const url = URL.createObjectURL(blob);
-              const a = document.createElement('a'); a.href = url; a.download = `codegraph-nodes-${projectId || 'all'}.csv`; a.click();
+              const a = document.createElement('a'); a.href = url; a.download = `skillsgraph-nodes-${projectId || 'all'}.csv`; a.click();
               URL.revokeObjectURL(url);
             } catch { /* ignore */ }
           }}>Export CSV</Button>

@@ -2,6 +2,7 @@ package com.codegraph.web;
 
 import com.codegraph.store.GraphRepository;
 import com.codegraph.store.Neo4jClient;
+import com.skillsgraph.importer.SkillImporter;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,5 +34,12 @@ public class WebServerApplication {
     @Bean
     public GraphRepository graphRepository(Neo4jClient client) {
         return new GraphRepository(client);
+    }
+
+    // SkillImporter lives in the com.skillsgraph.importer package, which is outside
+    // this application's component-scan root (com.codegraph.web), so register it explicitly.
+    @Bean
+    public SkillImporter skillImporter() {
+        return new SkillImporter();
     }
 }

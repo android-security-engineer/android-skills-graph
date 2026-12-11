@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   Col, Row, Typography, Empty, Spin, Button, Table, Space,
-  Segmented, Tooltip, Tag, Progress,
+  Segmented, Tooltip, Tag, Modal, Form, Input, message,
 } from 'antd';
 import {
   PlusOutlined,
-  NodeIndexOutlined,
   ClockCircleOutlined,
-  FileZipOutlined,
   AppstoreOutlined,
   UnorderedListOutlined,
   DeleteOutlined,
@@ -15,19 +13,11 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { ProjectListProvider, useProjectList } from '../contexts/ProjectContext';
 import { getUserPreference, setUserPreference } from '../utils/storage';
-import { deleteProject } from '../services/api';
+import { createProject, deleteProject } from '../services/api';
 import ProjectCard from '../components/ProjectCard';
 import type { ViewMode, Project } from '../types';
 
 const { Title } = Typography;
-
-const LAYER_COLORS: Record<string, string> = {
-  dex: 'blue',
-  native: 'purple',
-  manifest: 'green',
-  smali: 'blue',
-  external: 'default',
-};
 
 function relativeTime(iso: string): string {
   try {
@@ -50,6 +40,48 @@ const ProjectGrid: React.FC = () => {
   const { projects, refreshProjects, loading, error } = useProjectList();
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState<ViewMode>('card');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [form] = Form.useForm<{ name: string; description?: string }>();
+
+  const handleCreate = async () => {
+    try {
+      const values = await form.validateFields();
+      setCreating(true);
+      const created = await createProject(values.name, values.description);
+      message.success(`Knowledge base "${created.name}" created`);
+      setCreateOpen(false);
+      form.resetFields();
+      refreshProjects();
+      navigate(`/projects/${created.id}`);
+    } catch (err) {
+      if (err && (err as { errorFields?: unknown }).errorFields) return;
+      message.error('Create failed');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const createModal = (
+    <Modal
+      title="New Knowledge Base"
+      open={createOpen}
+      onOk={handleCreate}
+      confirmLoading={creating}
+      onCancel={() => setCreateOpen(false)}
+      okText="Create"
+      destroyOnClose
+    >
+      <Form form={form} layout="vertical" preserve={false}>
+        <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Name is required' }]}>
+          <Input placeholder="e.g. android-re-skills" />
+        </Form.Item>
+        <Form.Item name="description" label="Description">
+          <Input.TextArea rows={2} placeholder="What does this knowledge base cover? (optional)" />
+        </Form.Item>
+      </Form>
+    </Modal>
+  );
 
   useEffect(() => {
     refreshProjects();
@@ -100,8 +132,8 @@ const ProjectGrid: React.FC = () => {
             { value: 'list', icon: <UnorderedListOutlined /> },
           ]}
         />
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/projects/new/upload')}>
-          New Project
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+          New Knowledge Base
         </Button>
       </Space>
     </div>
@@ -111,13 +143,14 @@ const ProjectGrid: React.FC = () => {
     return (
       <div>
         {toolbar}
+        {createModal}
         <div style={{ textAlign: 'center', padding: 80 }}>
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description={<span style={{ color: '#64748b' }}>No projects yet</span>}
           >
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/projects/new/upload')}>
-              Upload APK to Create Project
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+              New Knowledge Base
             </Button>
           </Empty>
         </div>
@@ -136,18 +169,17 @@ const ProjectGrid: React.FC = () => {
         ),
       },
       {
-        title: 'APK',
-        dataIndex: 'apkName',
-        key: 'apkName',
-        width: 200,
-        render: (text: string) => (
-          <span style={{ fontSize: 12, color: '#64748b', display: 'flex', alignItems: 'center', gap: 4 }}>
-            <FileZipOutlined style={{ fontSize: 11 }} /> {text || 'N/A'}
-          </span>
+        title: 'Source',
+        dataIndex: 'description',
+        key: 'description',
+        width: 220,
+        ellipsis: true,
+        render: (text: string, record: Project) => (
+          <span style={{ fontSize: 12, color: '#64748b' }}>{text || record.id}</span>
         ),
       },
       {
-        title: 'Code Nodes',
+        title: 'Skill Nodes',
         dataIndex: 'nodeCount',
         key: 'nodeCount',
         width: 90,
@@ -155,44 +187,12 @@ const ProjectGrid: React.FC = () => {
         render: (v: number) => <Tag color="blue" style={{ fontSize: 12, borderRadius: 4 }}>{v ?? 0}</Tag>,
       },
       {
-        title: 'Links',
+        title: 'Relations',
         dataIndex: 'edgeCount',
         key: 'edgeCount',
         width: 90,
         sorter: (a: Project, b: Project) => (a.edgeCount ?? 0) - (b.edgeCount ?? 0),
         render: (v: number) => <Tag color="cyan" style={{ fontSize: 12, borderRadius: 4 }}>{v ?? 0}</Tag>,
-      },
-      {
-        title: 'Layers',
-        key: 'layers',
-        width: 180,
-        render: (_: unknown, record: Project) => (
-          <Space size={4}>
-            {(record.layers ?? []).map((l) => (
-              <Tag key={l} color={LAYER_COLORS[l] || 'default'} style={{ fontSize: 10, margin: 0, borderRadius: 4, textTransform: 'uppercase' }}>{l}</Tag>
-            ))}
-          </Space>
-        ),
-      },
-      {
-        title: 'Types',
-        key: 'types',
-        width: 120,
-        render: (_: unknown, record: Project) => {
-          const types = (record.nodesByType ?? []).slice(0, 3);
-          const total = (record.nodesByType ?? []).reduce((s, t) => s + t.count, 0) || 1;
-          return (
-            <Tooltip title={types.map((t) => `${t.type}: ${t.count}`).join('\n')}>
-              <Progress
-                percent={100}
-                success={{ percent: types.length > 0 ? Math.round((types[0].count / total) * 100) : 0 }}
-                size="small"
-                format={() => `${(record.nodesByType ?? []).length} types`}
-                strokeColor="#8b5cf6"
-              />
-            </Tooltip>
-          );
-        },
       },
       {
         title: 'Created',
@@ -228,6 +228,7 @@ const ProjectGrid: React.FC = () => {
     return (
       <div>
         {toolbar}
+        {createModal}
         <Table
           dataSource={projects}
           columns={columns}
@@ -246,6 +247,7 @@ const ProjectGrid: React.FC = () => {
   return (
     <div>
       {toolbar}
+      {createModal}
       <Row gutter={[16, 16]}>
         {projects.map((project) => (
           <Col key={project.id} xs={24} sm={12} md={8} lg={6}>

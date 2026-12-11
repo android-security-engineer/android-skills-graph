@@ -19,17 +19,17 @@ vi.mock('@ant-design/icons', () => {
 vi.mock('../../services/api', () => ({
   findNodesPaged: vi.fn(() => Promise.resolve({
     nodes: [
-      { id: 'node-1', type: 'SmaliClass', layer: 'smali', name: 'com.example.MyClass', displayName: 'MyClass' },
-      { id: 'node-2', type: 'SmaliMethod', layer: 'smali', name: 'com.example.MyMethod', displayName: 'MyMethod' },
+      { id: 'node-1', type: 'Skill', layer: 'skill', name: 'Skill:skill:frida-basics', displayName: 'Frida Basics' },
+      { id: 'node-2', type: 'Tool', layer: 'tool', name: 'Tool:skill:frida', displayName: 'Frida' },
     ],
     total: 42,
   })),
   getNode: vi.fn(() => Promise.resolve({
     id: 'node-1',
-    type: 'SmaliClass',
-    layer: 'smali',
-    name: 'com.example.MyClass',
-    displayName: 'MyClass',
+    type: 'Skill',
+    layer: 'skill',
+    name: 'Skill:skill:frida-basics',
+    displayName: 'Frida Basics',
   })),
 }));
 
@@ -97,8 +97,8 @@ describe('NodeBrowser', () => {
   test('renders node data after loading', async () => {
     renderNodeBrowser();
     await waitFor(() => {
-      expect(screen.getByText('MyClass')).toBeInTheDocument();
-      expect(screen.getByText('MyMethod')).toBeInTheDocument();
+      expect(screen.getByText('Frida Basics')).toBeInTheDocument();
+      expect(screen.getByText('Frida')).toBeInTheDocument();
     });
   });
 });

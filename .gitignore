@@ -11,3 +11,7 @@ uploads/
 node_modules/
 frontend/dist/
 frontend/node_modules/
+
+# 内网服务地址,避免泄露到远程仓库
+server-url.txt
+*.tsbuildinfo

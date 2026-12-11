@@ -13,6 +13,9 @@ vi.mock('@ant-design/icons', () => {
 });
 
 vi.mock('../../services/api', () => ({
+  getEntryPoints: vi.fn(() => Promise.resolve({ entryPoints: [], totalEntryPoints: 0, countByType: {}, summary: '' })),
+  getReachability: vi.fn(() => Promise.resolve({ paths: [], totalPaths: 0, summary: '' })),
+  findPath: vi.fn(() => Promise.resolve({ nodes: [], edges: [] })),
   getSecurityAssessment: vi.fn(() => Promise.resolve({
     findings: [],
     riskLevel: 'low',

@@ -18,6 +18,7 @@ const ProjectDiff = lazy(() => import('./pages/ProjectDiff'));
 const HierarchyView = lazy(() => import('./pages/HierarchyView'));
 const StringIntelligence = lazy(() => import('./pages/StringIntelligence'));
 const SkillExplorer = lazy(() => import('./pages/SkillExplorer'));
+const SkillMap = lazy(() => import('./pages/SkillMap'));
 const SkillCoverage = lazy(() => import('./pages/SkillCoverage'));
 const SecurityView = lazy(() => import('./pages/SecurityView'));
 const EntryPointsView = lazy(() => import('./pages/EntryPointsView'));
@@ -39,6 +40,10 @@ const ChainTrace = lazy(() => import('./pages/ChainTrace'));
 const UploadView = lazy(() => import('./pages/UploadView'));
 const ObfuscationView = lazy(() => import('./pages/ObfuscationView'));
 const DeadCodeView = lazy(() => import('./pages/DeadCodeView'));
+const KbRelationsView = lazy(() => import('./pages/KbRelationsView'));
+const CrossKbLinksView = lazy(() => import('./pages/CrossKbLinksView'));
+const SystemAdminView = lazy(() => import('./pages/SystemAdminView'));
+const ApiEvolutionView = lazy(() => import('./pages/ApiEvolutionView'));
 
 const PageLoader = () => (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
@@ -92,6 +97,7 @@ const App: React.FC = () => (
         <Route path="graph" element={<GraphExplorer />} />
         <Route path="nodes" element={<NodeBrowser />} />
         <Route path="skills" element={<SkillManager />} />
+        <Route path="skills/map" element={<SkillMap />} />
         <Route path="skills/explorer" element={<SkillExplorer />} />
         <Route path="skills/coverage" element={<SkillCoverage />} />
         <Route path="diff" element={<ProjectDiff />} />
@@ -117,6 +123,10 @@ const App: React.FC = () => (
         <Route path="upload" element={<UploadView />} />
         <Route path="obfuscation" element={<ObfuscationView />} />
         <Route path="deadcode" element={<DeadCodeView />} />
+        <Route path="kb-relations" element={<KbRelationsView />} />
+        <Route path="cross-kb-links" element={<CrossKbLinksView />} />
+        <Route path="system" element={<SystemAdminView />} />
+        <Route path="api-evolution" element={<ApiEvolutionView />} />
       </Route>
     </Routes>
     </Suspense>

@@ -112,7 +112,7 @@ class ProjectControllerTest {
     @Test
     void deleteProject_existingId_returnsOk() throws Exception {
         when(projectRepository.existsById("proj-1")).thenReturn(true);
-        doNothing().when(graphStore).deleteProject("proj-1");
+        when(graphStore.deleteProject("proj-1")).thenReturn(true);
         doNothing().when(projectRepository).deleteById("proj-1");
 
         mockMvc.perform(delete("/api/v1/projects/proj-1"))
@@ -131,12 +131,81 @@ class ProjectControllerTest {
     @Test
     void deleteProject_callsGraphStoreDelete() throws Exception {
         when(projectRepository.existsById("proj-1")).thenReturn(true);
-        doNothing().when(graphStore).deleteProject("proj-1");
+        when(graphStore.deleteProject("proj-1")).thenReturn(true);
         doNothing().when(projectRepository).deleteById("proj-1");
 
         mockMvc.perform(delete("/api/v1/projects/proj-1"));
 
         verify(graphStore).deleteProject("proj-1");
         verify(projectRepository).deleteById("proj-1");
+    }
+
+    @Test
+    void createProject_upsertsKnowledgeBaseHub() throws Exception {
+        Project saved = new Project("New Project", "A test project");
+        when(projectRepository.save(any(Project.class))).thenReturn(saved);
+
+        mockMvc.perform(post("/api/v1/projects")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"New Project\",\"description\":\"A test project\"}"))
+                .andExpect(status().isOk());
+
+        // The Neo4j hub must be upserted with the JPA project's id (shared identity).
+        verify(graphStore).upsertKnowledgeBase(eq(saved.getId()), eq("New Project"), eq("A test project"));
+    }
+
+    @Test
+    void linkKnowledgeBases_validBody_returnsRelation() throws Exception {
+        when(graphStore.linkKnowledgeBases(eq("kb-a"), eq("kb-b"), eq("EXTENDS"), any()))
+                .thenReturn(java.util.Map.of(
+                        "sourceId", "kb-a", "targetId", "kb-b", "relType", "EXTENDS"));
+
+        mockMvc.perform(post("/api/v1/projects/kb-a/relations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"target\":\"kb-b\",\"type\":\"EXTENDS\",\"description\":\"a extends b\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.relType").value("EXTENDS"));
+
+        verify(graphStore).linkKnowledgeBases("kb-a", "kb-b", "EXTENDS", "a extends b");
+    }
+
+    @Test
+    void linkKnowledgeBases_missingTarget_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/projects/kb-a/relations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"EXTENDS\"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(graphStore, never()).linkKnowledgeBases(any(), any(), any(), any());
+    }
+
+    @Test
+    void getKnowledgeBaseRelations_returnsList() throws Exception {
+        when(graphStore.getKnowledgeBaseRelations("kb-a")).thenReturn(List.of(
+                java.util.Map.of("direction", "outgoing", "type", "EXTENDS", "otherId", "kb-b")));
+
+        mockMvc.perform(get("/api/v1/projects/kb-a/relations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].otherId").value("kb-b"));
+    }
+
+    @Test
+    void unlinkKnowledgeBases_existing_returnsOk() throws Exception {
+        when(graphStore.unlinkKnowledgeBases("kb-a", "kb-b", null)).thenReturn(true);
+
+        mockMvc.perform(delete("/api/v1/projects/kb-a/relations/kb-b"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    void unlinkKnowledgeBases_nonexistent_returns404() throws Exception {
+        when(graphStore.unlinkKnowledgeBases("kb-a", "kb-b", "EXTENDS")).thenReturn(false);
+
+        mockMvc.perform(delete("/api/v1/projects/kb-a/relations/kb-b").param("type", "EXTENDS"))
+                .andExpect(status().isNotFound());
     }
 }

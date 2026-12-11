@@ -43,6 +43,33 @@ async function postAPI(path: string, body: unknown, isFormData = false): Promise
   return json.data;
 }
 
+// JSON write helper for POST/PUT/DELETE endpoints. `params` (for DELETE) become query
+// string; `body` (for POST/PUT) is JSON-encoded. Mirrors callAPI's { success, data } unwrap.
+async function writeAPI(
+  path: string,
+  method: "POST" | "PUT" | "DELETE",
+  opts?: { body?: unknown; params?: Record<string, unknown> },
+): Promise<unknown> {
+  const url = new URL(path, BACKEND_URL);
+  if (opts?.params) {
+    for (const [k, v] of Object.entries(opts.params)) {
+      if (v !== undefined && v !== null && v !== "") {
+        url.searchParams.set(k, String(v));
+      }
+    }
+  }
+  const options: RequestInit = { method, headers: { Accept: "application/json" } };
+  if (opts?.body !== undefined) {
+    (options.headers as Record<string, string>)["Content-Type"] = "application/json";
+    options.body = JSON.stringify(opts.body);
+  }
+  const res = await fetch(url.toString(), options);
+  if (!res.ok) throw new Error(`API error: ${res.status} ${res.statusText}`);
+  const json = (await res.json()) as { success: boolean; message?: string; data: unknown };
+  if (!json.success) throw new Error(json.message || "API returned success=false");
+  return json.data;
+}
+
 function textResult(data: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
 }
@@ -105,11 +132,13 @@ server.tool("export_graph", "Export the skill knowledge graph in a specified for
 
 server.tool("import_skills", "Import skills into the knowledge graph from a file (supports JSON skill definitions)", {
   filePath: z.string().describe("Absolute path to the skill file to import"),
+  projectId: z.string().optional().describe("Project ID to import into (defaults to the backend's default project)"),
 }, async (params) => {
   const formData = new FormData();
   const fileBuffer = fs.readFileSync(params.filePath);
   const fileName = params.filePath.split("/").pop() || "skills.json";
   formData.append("file", new Blob([fileBuffer]), fileName);
+  if (params.projectId) formData.append("projectId", params.projectId);
   return textResult(await postAPI("/api/v1/skills/import", formData, true));
 });
 
@@ -224,6 +253,113 @@ server.tool("string_intelligence", "Classify and assess risk of string constants
   projectId: z.string().optional().describe("Project ID to scope the analysis"),
 }, async (params) => {
   return textResult(await callAPI("/api/v1/graph/strings-intel", { projectId: params.projectId }));
+});
+
+// ==================== Version Timeline Tools ====================
+// A versioned knowledge base (one product = one projectId) tracks its release history as
+// :Version nodes, each release's API surface as :Api snapshot nodes, wired via DEFINED_IN
+// (Api→Version) and EVOLVED_FROM (Api@vN→Api@vN-1). These three read tools back the timeline.
+
+server.tool("list_versions", "List every release version tracked in a knowledge base, oldest first", {
+  projectId: z.string().optional().describe("Knowledge base (project) to list versions from"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/versions", { projectId: params.projectId }));
+});
+
+server.tool("list_version_apis", "List the API surface defined in a single release version", {
+  versionId: z.string().describe("Version node id, e.g. 'Version:android:v14'"),
+  projectId: z.string().optional().describe("Knowledge base (project) the version lives in"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/version-apis", {
+    versionId: params.versionId,
+    projectId: params.projectId,
+  }));
+});
+
+server.tool("get_api_timeline", "Build the cross-version evolution timeline of one logical API (by stableKey): every version snapshot plus the EVOLVED_FROM change edges", {
+  stableKey: z.string().describe("Cross-version stable identifier, e.g. 'android.app.Activity.startActivityForResult'"),
+  projectId: z.string().optional().describe("Knowledge base (project) the API lives in"),
+}, async (params) => {
+  return textResult(await callAPI("/api/v1/graph/api-timeline", {
+    stableKey: params.stableKey,
+    projectId: params.projectId,
+  }));
+});
+
+// ==================== Knowledge-base Write Tools ====================
+// These let an agent UPDATE the knowledge graph (not just query it): create/edit/delete
+// nodes and relations. They upsert on the composite (projectId, id) identity, so re-running
+// a create is idempotent. Prefer these for incremental edits; use import_skills for bulk loads.
+
+server.tool("create_node", "Create a new node (skill/concept/tool/category/parameter) in the knowledge graph. Idempotent upsert on (projectId, id): re-running updates the existing node.", {
+  id: z.string().describe("Unique node id (namespaced, e.g. 'Skill:skill:frida-basics')"),
+  type: z.enum(["Skill", "Category", "Tool", "Concept", "Parameter", "Version", "Api"]).describe("Node type"),
+  name: z.string().describe("Human-readable name"),
+  description: z.string().optional().describe("Node description"),
+  category: z.string().optional().describe("Category id this node belongs to (for Skills)"),
+  domain: z.string().optional().describe("Domain (for Concepts)"),
+  toolType: z.string().optional().describe("Tool type: mcp/claude-skill/custom (for Tools)"),
+  projectId: z.string().optional().describe("Knowledge base to scope the node to"),
+}, async (params) => {
+  const { id, type, name, description, category, domain, toolType, projectId } = params;
+  return textResult(await writeAPI("/api/v1/graph/nodes", "POST", {
+    body: { id, type, name, description, category, domain, toolType, projectId },
+  }));
+});
+
+server.tool("update_node", "Update properties of an existing node (upsert on (projectId, id)). Only the fields you pass are changed; omitted fields are preserved.", {
+  id: z.string().describe("Id of the node to update"),
+  type: z.enum(["Skill", "Category", "Tool", "Concept", "Parameter", "Version", "Api"]).optional().describe("Node type (keeps existing if omitted)"),
+  name: z.string().optional().describe("New name"),
+  description: z.string().optional().describe("New description"),
+  category: z.string().optional().describe("New category id"),
+  domain: z.string().optional().describe("New domain"),
+  projectId: z.string().optional().describe("Knowledge base the node lives in"),
+}, async (params) => {
+  const body: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined) body[k] = v;
+  }
+  return textResult(await writeAPI("/api/v1/graph/nodes", "POST", { body }));
+});
+
+server.tool("delete_node", "Delete a node and all its relationships from the knowledge graph. Returns 404 if the node does not exist.", {
+  id: z.string().describe("Id of the node to delete"),
+  projectId: z.string().optional().describe("Knowledge base the node lives in"),
+}, async (params) => {
+  return textResult(await writeAPI(`/api/v1/graph/nodes/${encodeURIComponent(params.id)}`, "DELETE", {
+    params: { projectId: params.projectId },
+  }));
+});
+
+server.tool("create_relation", "Create or update a typed relation (edge) between two EXISTING nodes. Both endpoints must already exist (404 otherwise). Edge types: DEPENDS_ON, EXTENDS, COMPLEMENTS, CONFLICTS_WITH, USES_TOOL, BELONGS_TO, IMPLEMENTS, REQUIRES_PARAM, plus version-timeline EVOLVED_FROM (Api@vN→Api@vN-1) and DEFINED_IN (Api→Version).", {
+  sourceId: z.string().describe("Source node id"),
+  targetId: z.string().describe("Target node id"),
+  type: z.enum(["DEPENDS_ON", "EXTENDS", "COMPLEMENTS", "CONFLICTS_WITH", "USES_TOOL", "BELONGS_TO", "IMPLEMENTS", "REQUIRES_PARAM", "EVOLVED_FROM", "DEFINED_IN"]).describe("Relation type"),
+  strength: z.string().optional().describe("Relation strength: 'weak'/'medium'/'strong' or a number 0..1 (normalized to a numeric weight)"),
+  description: z.string().optional().describe("Optional relation description"),
+  projectId: z.string().optional().describe("Knowledge base both nodes live in"),
+}, async (params) => {
+  const { sourceId, targetId, type, strength, description, projectId } = params;
+  return textResult(await writeAPI("/api/v1/graph/edges", "POST", {
+    body: { sourceId, targetId, type, strength, description, projectId },
+  }));
+});
+
+server.tool("delete_relation", "Delete a typed relation between two nodes. Symmetric types (COMPLEMENTS/CONFLICTS_WITH) are matched regardless of stored direction. Returns 404 if no matching edge exists.", {
+  sourceId: z.string().describe("Source node id"),
+  targetId: z.string().describe("Target node id"),
+  type: z.string().describe("Relation type to delete"),
+  projectId: z.string().optional().describe("Knowledge base both nodes live in"),
+}, async (params) => {
+  return textResult(await writeAPI("/api/v1/graph/edges", "DELETE", {
+    params: {
+      sourceId: params.sourceId,
+      targetId: params.targetId,
+      type: params.type,
+      projectId: params.projectId,
+    },
+  }));
 });
 
 async function main() {

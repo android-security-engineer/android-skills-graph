@@ -27,22 +27,20 @@ vi.mock('../../services/api', () => ({
     {
       id: 'proj-1',
       name: 'Test Project 1',
-      apkName: 'test1.apk',
+      description: 'first knowledge base',
       createdAt: new Date().toISOString(),
       nodeCount: 100,
       edgeCount: 200,
-      layers: ['dex', 'native'],
-      nodesByType: [{ type: 'SmaliClass', count: 50 }, { type: 'SmaliMethod', count: 50 }],
+
     },
     {
       id: 'proj-2',
       name: 'Test Project 2',
-      apkName: 'test2.apk',
+      description: 'second knowledge base',
       createdAt: new Date().toISOString(),
       nodeCount: 50,
       edgeCount: 80,
-      layers: ['smali'],
-      nodesByType: [{ type: 'SmaliClass', count: 30 }, { type: 'SmaliField', count: 20 }],
+
     },
   ])),
   deleteProject: vi.fn(() => Promise.resolve('deleted')),
@@ -81,10 +79,10 @@ describe('ProjectList', () => {
     });
   });
 
-  test('renders New Project button', async () => {
+  test('renders New Knowledge Base button', async () => {
     renderProjectList();
     await waitFor(() => {
-      expect(screen.getByText('New Project')).toBeInTheDocument();
+      expect(screen.getByText('New Knowledge Base')).toBeInTheDocument();
     });
   });
 

@@ -10,13 +10,13 @@ const TagSpace: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 const About: React.FC = () => (
   <div style={{ maxWidth: 800, margin: '0 auto' }}>
-    <Title level={3} style={{ color: '#1e293b', marginBottom: 24 }}>About Code Graph</Title>
+    <Title level={3} style={{ color: '#1e293b', marginBottom: 24 }}>About Skills Graph</Title>
 
     <Card style={{ borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 16 }}>
       <Paragraph style={{ fontSize: 15, color: '#475569', lineHeight: 1.8 }}>
-        Code Graph is a code lineage visualization system for APK reverse engineering.
-        It parses DEX bytecode, native SO libraries, and Android manifests into a Neo4j graph database,
-        enabling interactive exploration of code relationships, JNI bridges, and cross-layer dependencies.
+        Skills Graph is an Android & reverse-engineering skill knowledge map.
+        It stores skills, categories, tools, concepts and parameters in a Neo4j graph database,
+        enabling interactive exploration of skill dependencies, conflicts, complements and learning paths.
       </Paragraph>
     </Card>
 
@@ -40,12 +40,10 @@ const About: React.FC = () => (
     <Card title="Modules" style={{ borderRadius: 8, border: '1px solid #e2e8f0' }}>
       <Descriptions column={1} size="small">
         <Descriptions.Item label="graph-model">Node and edge type definitions</Descriptions.Item>
-        <Descriptions.Item label="parser-smali">DEX bytecode parser (dexlib2)</Descriptions.Item>
-        <Descriptions.Item label="parser-native">Native SO parser (objdump)</Descriptions.Item>
-        <Descriptions.Item label="parser-apk">AndroidManifest binary XML parser</Descriptions.Item>
-        <Descriptions.Item label="cross-layer">JNI bridge builder</Descriptions.Item>
-        <Descriptions.Item label="graph-store">Neo4j graph repository</Descriptions.Item>
+        <Descriptions.Item label="skill-importer">Skill definition importer (JSON/YAML)</Descriptions.Item>
+        <Descriptions.Item label="graph-store">Neo4j graph repository & analyzers</Descriptions.Item>
         <Descriptions.Item label="web-server">Spring Boot REST API</Descriptions.Item>
+        <Descriptions.Item label="mcp-server">MCP server (31 agent tools)</Descriptions.Item>
       </Descriptions>
     </Card>
   </div>

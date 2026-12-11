@@ -22,16 +22,12 @@ vi.mock('../../services/api', () => ({
 
 const mockNode = {
   id: 'n1',
-  type: 'SmaliMethod',
-  layer: 'smali',
-  name: 'Lcom/example/MainActivity;->onCreate',
-  displayName: 'MainActivity.onCreate',
-  classDescriptor: 'Lcom/example/MainActivity;',
-  signature: '(Landroid/os/Bundle;)V',
-  returnType: 'V',
-  accessFlags: 'public, static',
-  isNative: false,
-  isAbstract: false,
+  type: 'Skill',
+  layer: 'skill',
+  name: 'Skill:skill:frida-basics',
+  displayName: 'Frida Basics',
+  description: 'Dynamic instrumentation basics',
+  category: 'dynamic-analysis',
 };
 
 describe('NodeDetail', () => {
@@ -51,7 +47,7 @@ describe('NodeDetail', () => {
       <NodeDetail node={mockNode} open={true} onClose={vi.fn()} />,
     );
     // Display name appears in both the Drawer title and the display name section
-    const elements = screen.getAllByText('MainActivity.onCreate');
+    const elements = screen.getAllByText('Frida Basics');
     expect(elements.length).toBeGreaterThanOrEqual(1);
   });
 
@@ -59,14 +55,14 @@ describe('NodeDetail', () => {
     render(
       <NodeDetail node={mockNode} open={true} onClose={vi.fn()} />,
     );
-    expect(screen.getByText('SmaliMethod')).toBeInTheDocument();
+    expect(screen.getByText('Skill')).toBeInTheDocument();
   });
 
   test('renders layer tag', () => {
     render(
       <NodeDetail node={mockNode} open={true} onClose={vi.fn()} />,
     );
-    expect(screen.getByText('smali')).toBeInTheDocument();
+    expect(screen.getByText('skill')).toBeInTheDocument();
   });
 
   test('renders Full ID in descriptions', () => {

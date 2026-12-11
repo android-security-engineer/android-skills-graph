@@ -46,6 +46,7 @@ public class ImportJob {
     public enum ImportStatus { PENDING, RUNNING, COMPLETED, FAILED }
 
     public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
     public String getProjectId() { return projectId; }
     public String getFileName() { return fileName; }
     public ImportStatus getStatus() { return status; }

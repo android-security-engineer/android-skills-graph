@@ -1,0 +1,770 @@
+[
+  {
+    "id": "Version:android:v1",
+    "type": "Version",
+    "layer": "version",
+    "name": "Android API 1",
+    "version": "1",
+    "product": "android",
+    "releasedAt": "2008-09-23",
+    "description": "Android 1.0 —— 首个公开正式版,确立 Activity/Binder/Dalvik 基础模型。"
+  },
+  {
+    "id": "Version:android:v14",
+    "type": "Version",
+    "layer": "version",
+    "name": "Android API 14",
+    "version": "14",
+    "product": "android",
+    "releasedAt": "2011-10-18",
+    "description": "Android 4.0 Ice Cream Sandwich —— API 14,ActionBar 与片段体系成型。"
+  },
+  {
+    "id": "Version:android:v23",
+    "type": "Version",
+    "layer": "version",
+    "name": "Android API 23",
+    "version": "23",
+    "product": "android",
+    "releasedAt": "2015-10-05",
+    "description": "Android 6.0 Marshmallow —— API 23,引入运行时权限模型(requestPermissions)。"
+  },
+  {
+    "id": "Version:android:v26",
+    "type": "Version",
+    "layer": "version",
+    "name": "Android API 26",
+    "version": "26",
+    "product": "android",
+    "releasedAt": "2017-08-21",
+    "description": "Android 8.0 Oreo —— API 26,通知渠道(Notification Channel)与后台限制。"
+  },
+  {
+    "id": "Version:android:v30",
+    "type": "Version",
+    "layer": "version",
+    "name": "Android API 30",
+    "version": "30",
+    "product": "android",
+    "releasedAt": "2020-09-08",
+    "description": "Android 11 —— API 30,分区存储强制执行与包可见性(Package Visibility)。"
+  },
+  {
+    "id": "Version:android:v33",
+    "type": "Version",
+    "layer": "version",
+    "name": "Android API 33",
+    "version": "33",
+    "product": "android",
+    "releasedAt": "2022-08-15",
+    "description": "Android 13 —— API 33,通知运行时权限与 PackageInfoFlags。"
+  },
+  {
+    "id": "Api:android:Binder.transact@1",
+    "type": "Api",
+    "layer": "api",
+    "name": "Binder.transact",
+    "stableKey": "android.os.Binder.transact",
+    "signature": "boolean transact(int code, Parcel data, Parcel reply, int flags)",
+    "params": "[{\"name\": \"code\", \"type\": \"int\", \"required\": true}, {\"name\": \"data\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"reply\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "1"
+  },
+  {
+    "id": "Api:android:Binder.transact@14",
+    "type": "Api",
+    "layer": "api",
+    "name": "Binder.transact",
+    "stableKey": "android.os.Binder.transact",
+    "signature": "boolean transact(int code, Parcel data, Parcel reply, int flags)",
+    "params": "[{\"name\": \"code\", \"type\": \"int\", \"required\": true}, {\"name\": \"data\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"reply\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "14"
+  },
+  {
+    "id": "Api:android:Binder.transact@23",
+    "type": "Api",
+    "layer": "api",
+    "name": "Binder.transact",
+    "stableKey": "android.os.Binder.transact",
+    "signature": "boolean transact(int code, Parcel data, Parcel reply, int flags)",
+    "params": "[{\"name\": \"code\", \"type\": \"int\", \"required\": true}, {\"name\": \"data\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"reply\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "23"
+  },
+  {
+    "id": "Api:android:Binder.transact@30",
+    "type": "Api",
+    "layer": "api",
+    "name": "Binder.transact",
+    "stableKey": "android.os.Binder.transact",
+    "signature": "boolean transact(int code, Parcel data, Parcel reply, int flags)",
+    "params": "[{\"name\": \"code\", \"type\": \"int\", \"required\": true}, {\"name\": \"data\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"reply\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "30"
+  },
+  {
+    "id": "Api:android:Binder.transact@33",
+    "type": "Api",
+    "layer": "api",
+    "name": "Binder.transact",
+    "stableKey": "android.os.Binder.transact",
+    "signature": "boolean transact(int code, Parcel data, Parcel reply, int flags)",
+    "params": "[{\"name\": \"code\", \"type\": \"int\", \"required\": true}, {\"name\": \"data\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"reply\", \"type\": \"Parcel\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "33"
+  },
+  {
+    "id": "Api:android:Activity.onRequestPermissionsResult@23",
+    "type": "Api",
+    "layer": "api",
+    "name": "Activity.onRequestPermissionsResult",
+    "stableKey": "android.app.Activity.onRequestPermissionsResult",
+    "signature": "void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)",
+    "params": "[{\"name\": \"requestCode\", \"type\": \"int\", \"required\": true}, {\"name\": \"permissions\", \"type\": \"String[]\", \"required\": true}, {\"name\": \"grantResults\", \"type\": \"int[]\", \"required\": true}]",
+    "apiSince": "23",
+    "deprecatedIn": null,
+    "version": "23"
+  },
+  {
+    "id": "Api:android:Activity.onRequestPermissionsResult@26",
+    "type": "Api",
+    "layer": "api",
+    "name": "Activity.onRequestPermissionsResult",
+    "stableKey": "android.app.Activity.onRequestPermissionsResult",
+    "signature": "void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)",
+    "params": "[{\"name\": \"requestCode\", \"type\": \"int\", \"required\": true}, {\"name\": \"permissions\", \"type\": \"String[]\", \"required\": true}, {\"name\": \"grantResults\", \"type\": \"int[]\", \"required\": true}]",
+    "apiSince": "23",
+    "deprecatedIn": null,
+    "version": "26"
+  },
+  {
+    "id": "Api:android:Activity.onRequestPermissionsResult@30",
+    "type": "Api",
+    "layer": "api",
+    "name": "Activity.onRequestPermissionsResult",
+    "stableKey": "android.app.Activity.onRequestPermissionsResult",
+    "signature": "void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)",
+    "params": "[{\"name\": \"requestCode\", \"type\": \"int\", \"required\": true}, {\"name\": \"permissions\", \"type\": \"String[]\", \"required\": true}, {\"name\": \"grantResults\", \"type\": \"int[]\", \"required\": true}]",
+    "apiSince": "23",
+    "deprecatedIn": null,
+    "version": "30"
+  },
+  {
+    "id": "Api:android:Activity.onRequestPermissionsResult@33",
+    "type": "Api",
+    "layer": "api",
+    "name": "Activity.onRequestPermissionsResult",
+    "stableKey": "android.app.Activity.onRequestPermissionsResult",
+    "signature": "void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)",
+    "params": "[{\"name\": \"requestCode\", \"type\": \"int\", \"required\": true}, {\"name\": \"permissions\", \"type\": \"String[]\", \"required\": true}, {\"name\": \"grantResults\", \"type\": \"int[]\", \"required\": true}]",
+    "apiSince": "23",
+    "deprecatedIn": null,
+    "version": "33"
+  },
+  {
+    "id": "Api:android:PackageManager.getInstalledPackages@1",
+    "type": "Api",
+    "layer": "api",
+    "name": "PackageManager.getInstalledPackages",
+    "stableKey": "android.content.pm.PackageManager.getInstalledPackages",
+    "signature": "List<PackageInfo> getInstalledPackages(int flags)",
+    "params": "[{\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "1"
+  },
+  {
+    "id": "Api:android:PackageManager.getInstalledPackages@14",
+    "type": "Api",
+    "layer": "api",
+    "name": "PackageManager.getInstalledPackages",
+    "stableKey": "android.content.pm.PackageManager.getInstalledPackages",
+    "signature": "List<PackageInfo> getInstalledPackages(int flags)",
+    "params": "[{\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "14"
+  },
+  {
+    "id": "Api:android:PackageManager.getInstalledPackages@23",
+    "type": "Api",
+    "layer": "api",
+    "name": "PackageManager.getInstalledPackages",
+    "stableKey": "android.content.pm.PackageManager.getInstalledPackages",
+    "signature": "List<PackageInfo> getInstalledPackages(int flags)",
+    "params": "[{\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "23"
+  },
+  {
+    "id": "Api:android:PackageManager.getInstalledPackages@30",
+    "type": "Api",
+    "layer": "api",
+    "name": "PackageManager.getInstalledPackages",
+    "stableKey": "android.content.pm.PackageManager.getInstalledPackages",
+    "signature": "List<PackageInfo> getInstalledPackages(int flags)",
+    "params": "[{\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "30"
+  },
+  {
+    "id": "Api:android:PackageManager.getInstalledPackages@33",
+    "type": "Api",
+    "layer": "api",
+    "name": "PackageManager.getInstalledPackages",
+    "stableKey": "android.content.pm.PackageManager.getInstalledPackages",
+    "signature": "List<PackageInfo> getInstalledPackages(PackageInfoFlags flags)",
+    "params": "[{\"name\": \"flags\", \"type\": \"PackageInfoFlags\", \"required\": true}]",
+    "apiSince": "33",
+    "deprecatedIn": null,
+    "version": "33"
+  },
+  {
+    "id": "Api:android:Activity.startActivityForResult@1",
+    "type": "Api",
+    "layer": "api",
+    "name": "Activity.startActivityForResult",
+    "stableKey": "android.app.Activity.startActivityForResult",
+    "signature": "void startActivityForResult(Intent intent, int requestCode)",
+    "params": "[{\"name\": \"intent\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"requestCode\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": "30",
+    "version": "1"
+  },
+  {
+    "id": "Api:android:Activity.startActivityForResult@14",
+    "type": "Api",
+    "layer": "api",
+    "name": "Activity.startActivityForResult",
+    "stableKey": "android.app.Activity.startActivityForResult",
+    "signature": "void startActivityForResult(Intent intent, int requestCode, Bundle options)",
+    "params": "[{\"name\": \"intent\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"requestCode\", \"type\": \"int\", \"required\": true}, {\"name\": \"options\", \"type\": \"Bundle\", \"required\": false}]",
+    "apiSince": "1",
+    "deprecatedIn": "30",
+    "version": "14"
+  },
+  {
+    "id": "Api:android:Activity.startActivityForResult@23",
+    "type": "Api",
+    "layer": "api",
+    "name": "Activity.startActivityForResult",
+    "stableKey": "android.app.Activity.startActivityForResult",
+    "signature": "void startActivityForResult(Intent intent, int requestCode, Bundle options)",
+    "params": "[{\"name\": \"intent\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"requestCode\", \"type\": \"int\", \"required\": true}, {\"name\": \"options\", \"type\": \"Bundle\", \"required\": false}]",
+    "apiSince": "1",
+    "deprecatedIn": "30",
+    "version": "23"
+  },
+  {
+    "id": "Api:android:Activity.startActivityForResult@26",
+    "type": "Api",
+    "layer": "api",
+    "name": "Activity.startActivityForResult",
+    "stableKey": "android.app.Activity.startActivityForResult",
+    "signature": "void startActivityForResult(Intent intent, int requestCode, Bundle options)",
+    "params": "[{\"name\": \"intent\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"requestCode\", \"type\": \"int\", \"required\": true}, {\"name\": \"options\", \"type\": \"Bundle\", \"required\": false}]",
+    "apiSince": "1",
+    "deprecatedIn": "30",
+    "version": "26"
+  },
+  {
+    "id": "Api:android:Activity.startActivityForResult@30",
+    "type": "Api",
+    "layer": "api",
+    "name": "Activity.startActivityForResult",
+    "stableKey": "android.app.Activity.startActivityForResult",
+    "signature": "void startActivityForResult(Intent intent, int requestCode, Bundle options)",
+    "params": "[{\"name\": \"intent\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"requestCode\", \"type\": \"int\", \"required\": true}, {\"name\": \"options\", \"type\": \"Bundle\", \"required\": false}]",
+    "apiSince": "1",
+    "deprecatedIn": "30",
+    "version": "30"
+  },
+  {
+    "id": "Api:android:Notification.Builder@14",
+    "type": "Api",
+    "layer": "api",
+    "name": "Notification.Builder",
+    "stableKey": "android.app.Notification.Builder",
+    "signature": "Notification.Builder(Context context)",
+    "params": "[{\"name\": \"context\", \"type\": \"Context\", \"required\": true}]",
+    "apiSince": "11",
+    "deprecatedIn": "26",
+    "version": "14"
+  },
+  {
+    "id": "Api:android:Notification.Builder@23",
+    "type": "Api",
+    "layer": "api",
+    "name": "Notification.Builder",
+    "stableKey": "android.app.Notification.Builder",
+    "signature": "Notification.Builder(Context context)",
+    "params": "[{\"name\": \"context\", \"type\": \"Context\", \"required\": true}]",
+    "apiSince": "11",
+    "deprecatedIn": "26",
+    "version": "23"
+  },
+  {
+    "id": "Api:android:Notification.Builder@26",
+    "type": "Api",
+    "layer": "api",
+    "name": "Notification.Builder",
+    "stableKey": "android.app.Notification.Builder",
+    "signature": "Notification.Builder(Context context, String channelId)",
+    "params": "[{\"name\": \"context\", \"type\": \"Context\", \"required\": true}, {\"name\": \"channelId\", \"type\": \"String\", \"required\": true}]",
+    "apiSince": "26",
+    "deprecatedIn": null,
+    "version": "26"
+  },
+  {
+    "id": "Api:android:Notification.Builder@30",
+    "type": "Api",
+    "layer": "api",
+    "name": "Notification.Builder",
+    "stableKey": "android.app.Notification.Builder",
+    "signature": "Notification.Builder(Context context, String channelId)",
+    "params": "[{\"name\": \"context\", \"type\": \"Context\", \"required\": true}, {\"name\": \"channelId\", \"type\": \"String\", \"required\": true}]",
+    "apiSince": "26",
+    "deprecatedIn": null,
+    "version": "30"
+  },
+  {
+    "id": "Api:android:Notification.Builder@33",
+    "type": "Api",
+    "layer": "api",
+    "name": "Notification.Builder",
+    "stableKey": "android.app.Notification.Builder",
+    "signature": "Notification.Builder(Context context, String channelId)",
+    "params": "[{\"name\": \"context\", \"type\": \"Context\", \"required\": true}, {\"name\": \"channelId\", \"type\": \"String\", \"required\": true}]",
+    "apiSince": "26",
+    "deprecatedIn": null,
+    "version": "33"
+  },
+  {
+    "id": "Api:android:Context.bindService@1",
+    "type": "Api",
+    "layer": "api",
+    "name": "Context.bindService",
+    "stableKey": "android.content.Context.bindService",
+    "signature": "boolean bindService(Intent service, ServiceConnection conn, int flags)",
+    "params": "[{\"name\": \"service\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"conn\", \"type\": \"ServiceConnection\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "1"
+  },
+  {
+    "id": "Api:android:Context.bindService@14",
+    "type": "Api",
+    "layer": "api",
+    "name": "Context.bindService",
+    "stableKey": "android.content.Context.bindService",
+    "signature": "boolean bindService(Intent service, ServiceConnection conn, int flags)",
+    "params": "[{\"name\": \"service\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"conn\", \"type\": \"ServiceConnection\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "14"
+  },
+  {
+    "id": "Api:android:Context.bindService@23",
+    "type": "Api",
+    "layer": "api",
+    "name": "Context.bindService",
+    "stableKey": "android.content.Context.bindService",
+    "signature": "boolean bindService(Intent service, ServiceConnection conn, int flags)",
+    "params": "[{\"name\": \"service\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"conn\", \"type\": \"ServiceConnection\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "23"
+  },
+  {
+    "id": "Api:android:Context.bindService@26",
+    "type": "Api",
+    "layer": "api",
+    "name": "Context.bindService",
+    "stableKey": "android.content.Context.bindService",
+    "signature": "boolean bindService(Intent service, ServiceConnection conn, int flags)",
+    "params": "[{\"name\": \"service\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"conn\", \"type\": \"ServiceConnection\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "26"
+  },
+  {
+    "id": "Api:android:Context.bindService@30",
+    "type": "Api",
+    "layer": "api",
+    "name": "Context.bindService",
+    "stableKey": "android.content.Context.bindService",
+    "signature": "boolean bindService(Intent service, ServiceConnection conn, int flags)",
+    "params": "[{\"name\": \"service\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"conn\", \"type\": \"ServiceConnection\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "30"
+  },
+  {
+    "id": "Api:android:Context.bindService@33",
+    "type": "Api",
+    "layer": "api",
+    "name": "Context.bindService",
+    "stableKey": "android.content.Context.bindService",
+    "signature": "boolean bindService(Intent service, ServiceConnection conn, int flags)",
+    "params": "[{\"name\": \"service\", \"type\": \"Intent\", \"required\": true}, {\"name\": \"conn\", \"type\": \"ServiceConnection\", \"required\": true}, {\"name\": \"flags\", \"type\": \"int\", \"required\": true}]",
+    "apiSince": "1",
+    "deprecatedIn": null,
+    "version": "33"
+  },
+  {
+    "sourceId": "Api:android:Binder.transact@1",
+    "targetId": "Version:android:v1",
+    "type": "DEFINED_IN",
+    "description": "Binder.transact 定义于 Android API 1"
+  },
+  {
+    "sourceId": "Api:android:Binder.transact@14",
+    "targetId": "Version:android:v14",
+    "type": "DEFINED_IN",
+    "description": "Binder.transact 定义于 Android API 14"
+  },
+  {
+    "sourceId": "Api:android:Binder.transact@14",
+    "targetId": "Api:android:Binder.transact@1",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:内部改为经 BinderProxy 委托,公开契约保持稳定。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Binder.transact@23",
+    "targetId": "Version:android:v23",
+    "type": "DEFINED_IN",
+    "description": "Binder.transact 定义于 Android API 23"
+  },
+  {
+    "sourceId": "Api:android:Binder.transact@23",
+    "targetId": "Api:android:Binder.transact@14",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:增加 StrictMode 对未同步事务的惩罚,调用方契约不变。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Binder.transact@30",
+    "targetId": "Version:android:v30",
+    "type": "DEFINED_IN",
+    "description": "Binder.transact 定义于 Android API 30"
+  },
+  {
+    "sourceId": "Api:android:Binder.transact@30",
+    "targetId": "Api:android:Binder.transact@23",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:oneway 与事务状态机内部重构,返回值语义仍稳定。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Binder.transact@33",
+    "targetId": "Version:android:v33",
+    "type": "DEFINED_IN",
+    "description": "Binder.transact 定义于 Android API 33"
+  },
+  {
+    "sourceId": "Api:android:Binder.transact@33",
+    "targetId": "Api:android:Binder.transact@30",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:延续跨版本稳定,是逆向 hook 与系统服务调用的最终落脚点。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Activity.onRequestPermissionsResult@23",
+    "targetId": "Version:android:v23",
+    "type": "DEFINED_IN",
+    "description": "Activity.onRequestPermissionsResult 定义于 Android API 23"
+  },
+  {
+    "sourceId": "Api:android:Activity.onRequestPermissionsResult@26",
+    "targetId": "Version:android:v26",
+    "type": "DEFINED_IN",
+    "description": "Activity.onRequestPermissionsResult 定义于 Android API 26"
+  },
+  {
+    "sourceId": "Api:android:Activity.onRequestPermissionsResult@26",
+    "targetId": "Api:android:Activity.onRequestPermissionsResult@23",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:O 引入后台位置等新权限类别,回调语义保持一致。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Activity.onRequestPermissionsResult@30",
+    "targetId": "Version:android:v30",
+    "type": "DEFINED_IN",
+    "description": "Activity.onRequestPermissionsResult 定义于 Android API 30"
+  },
+  {
+    "sourceId": "Api:android:Activity.onRequestPermissionsResult@30",
+    "targetId": "Api:android:Activity.onRequestPermissionsResult@26",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:分区存储粒度收紧,回调返回值含义不变。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Activity.onRequestPermissionsResult@33",
+    "targetId": "Version:android:v33",
+    "type": "DEFINED_IN",
+    "description": "Activity.onRequestPermissionsResult 定义于 Android API 33"
+  },
+  {
+    "sourceId": "Api:android:Activity.onRequestPermissionsResult@33",
+    "targetId": "Api:android:Activity.onRequestPermissionsResult@30",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:细粒度媒体权限(POST_NOTIFICATIONS)引入,回调契约仍兼容。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:PackageManager.getInstalledPackages@1",
+    "targetId": "Version:android:v1",
+    "type": "DEFINED_IN",
+    "description": "PackageManager.getInstalledPackages 定义于 Android API 1"
+  },
+  {
+    "sourceId": "Api:android:PackageManager.getInstalledPackages@14",
+    "targetId": "Version:android:v14",
+    "type": "DEFINED_IN",
+    "description": "PackageManager.getInstalledPackages 定义于 Android API 14"
+  },
+  {
+    "sourceId": "Api:android:PackageManager.getInstalledPackages@14",
+    "targetId": "Api:android:PackageManager.getInstalledPackages@1",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:包信息项随版本小幅扩张,方法签名稳定。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:PackageManager.getInstalledPackages@23",
+    "targetId": "Version:android:v23",
+    "type": "DEFINED_IN",
+    "description": "PackageManager.getInstalledPackages 定义于 Android API 23"
+  },
+  {
+    "sourceId": "Api:android:PackageManager.getInstalledPackages@23",
+    "targetId": "Api:android:PackageManager.getInstalledPackages@14",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:M 起权限收紧,本接口仍返回全部已安装包(常被恶意 app 探测)。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:PackageManager.getInstalledPackages@30",
+    "targetId": "Version:android:v30",
+    "type": "DEFINED_IN",
+    "description": "PackageManager.getInstalledPackages 定义于 Android API 30"
+  },
+  {
+    "sourceId": "Api:android:PackageManager.getInstalledPackages@30",
+    "targetId": "Api:android:PackageManager.getInstalledPackages@23",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:包可见性(Package Visibility)收窄常见客户端可见包,返回集缩小。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:PackageManager.getInstalledPackages@33",
+    "targetId": "Version:android:v33",
+    "type": "DEFINED_IN",
+    "description": "PackageManager.getInstalledPackages 定义于 Android API 33"
+  },
+  {
+    "sourceId": "Api:android:PackageManager.getInstalledPackages@33",
+    "targetId": "Api:android:PackageManager.getInstalledPackages@30",
+    "type": "EVOLVED_FROM",
+    "description": "签名变化:int flags 折合为 PackageInfoFlags 位掩码对象,便于未来扩展标志位。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Activity.startActivityForResult@1",
+    "targetId": "Version:android:v1",
+    "type": "DEFINED_IN",
+    "description": "Activity.startActivityForResult 定义于 Android API 1"
+  },
+  {
+    "sourceId": "Api:android:Activity.startActivityForResult@14",
+    "targetId": "Version:android:v14",
+    "type": "DEFINED_IN",
+    "description": "Activity.startActivityForResult 定义于 Android API 14"
+  },
+  {
+    "sourceId": "Api:android:Activity.startActivityForResult@14",
+    "targetId": "Api:android:Activity.startActivityForResult@1",
+    "type": "EVOLVED_FROM",
+    "description": "签名变化:新增可选 options Bundle(过渡动画),双参重载保留为委托。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Activity.startActivityForResult@23",
+    "targetId": "Version:android:v23",
+    "type": "DEFINED_IN",
+    "description": "Activity.startActivityForResult 定义于 Android API 23"
+  },
+  {
+    "sourceId": "Api:android:Activity.startActivityForResult@23",
+    "targetId": "Api:android:Activity.startActivityForResult@14",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:M 起结果传递概念演进,本方法继续可用。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Activity.startActivityForResult@26",
+    "targetId": "Version:android:v26",
+    "type": "DEFINED_IN",
+    "description": "Activity.startActivityForResult 定义于 Android API 26"
+  },
+  {
+    "sourceId": "Api:android:Activity.startActivityForResult@26",
+    "targetId": "Api:android:Activity.startActivityForResult@23",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:多窗口/画中画场景仍大量使用,签名无变化。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Activity.startActivityForResult@30",
+    "targetId": "Version:android:v30",
+    "type": "DEFINED_IN",
+    "description": "Activity.startActivityForResult 定义于 Android API 30"
+  },
+  {
+    "sourceId": "Api:android:Activity.startActivityForResult@30",
+    "targetId": "Api:android:Activity.startActivityForResult@26",
+    "type": "EVOLVED_FROM",
+    "description": "废弃:官方建议改用 Activity Result API(registerForActivityResult),本方法标记 @Deprecated 但保留兼容。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Notification.Builder@14",
+    "targetId": "Version:android:v14",
+    "type": "DEFINED_IN",
+    "description": "Notification.Builder 定义于 Android API 14"
+  },
+  {
+    "sourceId": "Api:android:Notification.Builder@23",
+    "targetId": "Version:android:v23",
+    "type": "DEFINED_IN",
+    "description": "Notification.Builder 定义于 Android API 23"
+  },
+  {
+    "sourceId": "Api:android:Notification.Builder@23",
+    "targetId": "Api:android:Notification.Builder@14",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:渠道概念落地前的最后一个无 channelId 版本。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Notification.Builder@26",
+    "targetId": "Version:android:v26",
+    "type": "DEFINED_IN",
+    "description": "Notification.Builder 定义于 Android API 26"
+  },
+  {
+    "sourceId": "Api:android:Notification.Builder@26",
+    "targetId": "Api:android:Notification.Builder@23",
+    "type": "EVOLVED_FROM",
+    "description": "签名变化:构造强制要求 channelId(通知渠道),旧构造在 O 上不显示通知并标记 deprecated。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Notification.Builder@30",
+    "targetId": "Version:android:v30",
+    "type": "DEFINED_IN",
+    "description": "Notification.Builder 定义于 Android API 30"
+  },
+  {
+    "sourceId": "Api:android:Notification.Builder@30",
+    "targetId": "Api:android:Notification.Builder@26",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:渠道可用性检查与涟漪响应内化,契约不变。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Notification.Builder@33",
+    "targetId": "Version:android:v33",
+    "type": "DEFINED_IN",
+    "description": "Notification.Builder 定义于 Android API 33"
+  },
+  {
+    "sourceId": "Api:android:Notification.Builder@33",
+    "targetId": "Api:android:Notification.Builder@30",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:POST_NOTIFICATIONS 运行时权限叠加,构造签名继续稳定。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@1",
+    "targetId": "Version:android:v1",
+    "type": "DEFINED_IN",
+    "description": "Context.bindService 定义于 Android API 1"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@14",
+    "targetId": "Version:android:v14",
+    "type": "DEFINED_IN",
+    "description": "Context.bindService 定义于 Android API 14"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@14",
+    "targetId": "Api:android:Context.bindService@1",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:多进程绑定语义细化,公开签名不变。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@23",
+    "targetId": "Version:android:v23",
+    "type": "DEFINED_IN",
+    "description": "Context.bindService 定义于 Android API 23"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@23",
+    "targetId": "Api:android:Context.bindService@14",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:M 起推荐显式绑定服务,本接口保持稳定。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@26",
+    "targetId": "Version:android:v26",
+    "type": "DEFINED_IN",
+    "description": "Context.bindService 定义于 Android API 26"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@26",
+    "targetId": "Api:android:Context.bindService@23",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:O 开始限制后台服务绑定,但公开契约不变。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@30",
+    "targetId": "Version:android:v30",
+    "type": "DEFINED_IN",
+    "description": "Context.bindService 定义于 Android API 30"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@30",
+    "targetId": "Api:android:Context.bindService@26",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:包可见性影响隐式绑定目标可见度,签名稳定。",
+    "strength": "0.8"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@33",
+    "targetId": "Version:android:v33",
+    "type": "DEFINED_IN",
+    "description": "Context.bindService 定义于 Android API 33"
+  },
+  {
+    "sourceId": "Api:android:Context.bindService@33",
+    "targetId": "Api:android:Context.bindService@30",
+    "type": "EVOLVED_FROM",
+    "description": "签名不变:延续稳定,系统服务绑定首选入口。",
+    "strength": "0.8"
+  }
+]

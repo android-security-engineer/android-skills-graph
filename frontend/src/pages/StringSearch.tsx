@@ -56,7 +56,7 @@ const StringSearch: React.FC = () => {
     try {
       const methodId = stringNode.usedInMethod as string;
       if (methodId) {
-        const result = await getNeighbors(methodId, 2);
+        const result = await getNeighbors(methodId, 2, projectId);
         const allNodes = [stringNode, ...((result.nodes as GraphNode[]) || [])];
         const uniqueMap = new Map<string, GraphNode>();
         allNodes.forEach((n) => uniqueMap.set(n.id, n));
@@ -116,7 +116,7 @@ const StringSearch: React.FC = () => {
     <div>
       <Title level={3} style={{ margin: 0, marginBottom: 16, color: '#1e293b' }}>String Search</Title>
       <Text type="secondary" style={{ display: 'block', marginBottom: 16, fontSize: 13, marginTop: -8 }}>
-        Search string constants across the APK to find URLs, keys, error messages, and more
+        Search string constants across the knowledge base to find URLs, keys, error messages, and more
       </Text>
 
       <Card style={{ borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 16 }}>
@@ -178,7 +178,7 @@ const StringSearch: React.FC = () => {
                       <Tag color="cyan">{chainEdges.length} edges</Tag>
                     </Space>
                     <div style={{ maxHeight: 200, overflow: 'auto' }}>
-                      {chainNodes.filter((n) => n.type === 'SmaliMethod').slice(0, 10).map((n) => (
+                      {chainNodes.filter((n) => n.type === 'Skill').slice(0, 10).map((n) => (
                         <div key={n.id} style={{ marginBottom: 4 }}>
                           <Button type="link" size="small" onClick={() => handleViewChain(n.id)}>
                             <Text code style={{ fontSize: 11 }}>{n.name}</Text>
@@ -203,7 +203,7 @@ const StringSearch: React.FC = () => {
           <Empty description={`No strings matching "${query}"`} />
         )
       ) : (
-        <Empty description="Enter a search term to find string constants in the APK" />
+        <Empty description="Enter a search term to find string constants in the knowledge base" />
       )}
     </div>
   );

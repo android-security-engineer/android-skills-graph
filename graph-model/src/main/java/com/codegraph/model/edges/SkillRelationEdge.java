@@ -23,6 +23,13 @@ public class SkillRelationEdge extends BaseEdge {
         props.put("type", getType());
         props.put("description", description);
         props.put("strength", strength);
+        // Canonical numeric weight in [0,1] derived from the heterogeneous strength string
+        // (numeric "0.8" or ordinal "strong"/"medium"/"weak"). Omitted when strength is
+        // absent/unparseable — the original strength string is always kept above for display.
+        Double weight = RelationStrength.normalize(strength);
+        if (weight != null) {
+            props.put("weight", weight);
+        }
         return props;
     }
 }

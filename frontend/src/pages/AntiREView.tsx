@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Typography, Card, Table, Tag, Spin, Statistic, Row, Col, Empty } from 'antd';
-import { ShieldOutlined } from '@ant-design/icons';
+import { SafetyOutlined } from '@ant-design/icons';
 import { useParams } from 'react-router-dom';
 import { analyzeAntiRE } from '../services/api';
 
@@ -21,7 +21,7 @@ const AntiREView: React.FC = () => {
 
   return (
     <div>
-      <Title level={3}><ShieldOutlined /> Anti-RE Defenses</Title>
+      <Title level={3}><SafetyOutlined /> Anti-RE Defenses</Title>
       <Row gutter={16} style={{ marginBottom: 16 }}>
         <Col span={8}><Card><Statistic title="Total Defenses" value={Number(data?.totalDefenses ?? 0)} /></Card></Col>
         <Col span={8}><Card><Statistic title="Anti-Debug" value={data?.hasAntiDebug ? 'Yes' : 'No'} /></Card></Col>

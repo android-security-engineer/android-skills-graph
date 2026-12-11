@@ -25,7 +25,7 @@ const EntryPointsView: React.FC = () => {
         <Col span={8}><Card><Statistic title="Total Entry Points" value={data?.totalEntryPoints ?? 0} /></Card></Col>
         <Col span={16}><Card title="By Type">{data?.countByType ? Object.entries(data.countByType).map(([k, v]) => <Tag key={k} color="blue">{k}: {v}</Tag>) : <Empty />}</Card></Col>
       </Row>
-      <Card title="Entry Points">
+      <Card title="Entry Point Details">
         {data?.entryPoints?.length ? (
           <Table dataSource={data.entryPoints} rowKey="nodeId" pagination={{ pageSize: 10 }} columns={[
             { title: 'Name', dataIndex: 'name', key: 'name' },

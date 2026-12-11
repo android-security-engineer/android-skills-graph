@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Typography,
   Card,
@@ -10,31 +10,26 @@ import {
   Descriptions,
   Space,
   Progress,
-  Alert,
   Statistic,
   Divider,
+  Table,
 } from 'antd';
 import {
   PieChartOutlined,
-  CheckCircleOutlined,
-  ExclamationCircleOutlined,
   AppstoreOutlined,
+  LinkOutlined,
+  SwapOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { analyzeSkillCoverage, analyzeSkillGraph } from '../services/api';
 import type { SkillCoverageResult, SkillGraphAnalysis } from '../types';
 
-const { Title, Text } = Typography;
-
-const difficultyColors: Record<string, string> = {
-  beginner: 'green',
-  intermediate: 'blue',
-  advanced: 'orange',
-  expert: 'red',
-};
+const { Title, Text, Link } = Typography;
 
 const SkillCoverage: React.FC = () => {
   const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
   const [coverage, setCoverage] = useState<SkillCoverageResult | null>(null);
   const [graphAnalysis, setGraphAnalysis] = useState<SkillGraphAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +44,29 @@ const SkillCoverage: React.FC = () => {
       analyzeSkillGraph(projectId).then(setGraphAnalysis).catch(() => {}),
     ]).finally(() => setLoading(false));
   }, [projectId]);
+
+  const goToGraph = (nodeId: string) => {
+    navigate(`/projects/${projectId}/graph?node=${nodeId}`);
+  };
+
+  // Top connected skills by total relation count.
+  const topConnected = useMemo(() => {
+    if (!coverage) return [];
+    return [...coverage.skills]
+      .map((s) => ({ ...s, total: s.dependencyCount + s.complementCount + s.conflictCount }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 10);
+  }, [coverage]);
+
+  // Orphan skills (no relations at all) — derived from real counts.
+  const orphans = useMemo(() => {
+    if (!coverage) return [];
+    return coverage.skills.filter(
+      (s) => s.dependencyCount === 0 && s.complementCount === 0 && s.conflictCount === 0,
+    );
+  }, [coverage]);
+
+  const maxTotal = topConnected.length > 0 ? topConnected[0].total : 1;
 
   if (loading) {
     return (
@@ -73,7 +91,7 @@ const SkillCoverage: React.FC = () => {
         <PieChartOutlined /> Skill Coverage
       </Title>
       <Text type="secondary" style={{ display: 'block', marginBottom: 16, fontSize: 13, marginTop: -12 }}>
-        Analyze skill distribution, coverage gaps, and knowledge graph connectivity
+        Per-skill relation counts and knowledge-graph distribution — {coverage?.summary}
       </Text>
 
       {/* Overview Cards */}
@@ -91,10 +109,9 @@ const SkillCoverage: React.FC = () => {
         <Col span={6}>
           <Card style={{ textAlign: 'center' }}>
             <Statistic
-              title="Categories Covered"
-              value={coverage?.coveredCategories ?? 0}
-              suffix={`/ ${coverage?.totalCategories ?? 0}`}
-              prefix={<CheckCircleOutlined style={{ color: '#2196F3' }} />}
+              title="Dependencies"
+              value={coverage?.totalDependencies ?? 0}
+              prefix={<LinkOutlined style={{ color: '#2196F3' }} />}
               valueStyle={{ color: '#2196F3' }}
             />
           </Card>
@@ -102,164 +119,159 @@ const SkillCoverage: React.FC = () => {
         <Col span={6}>
           <Card style={{ textAlign: 'center' }}>
             <Statistic
-              title="Coverage"
-              value={coverage?.coveragePercentage ?? 0}
-              suffix="%"
-              prefix={<PieChartOutlined style={{ color: '#FF9800' }} />}
-              valueStyle={{ color: '#FF9800' }}
+              title="Complements"
+              value={coverage?.totalComplements ?? 0}
+              prefix={<SwapOutlined style={{ color: '#4CAF50' }} />}
+              valueStyle={{ color: '#4CAF50' }}
             />
           </Card>
         </Col>
         <Col span={6}>
           <Card style={{ textAlign: 'center' }}>
             <Statistic
-              title="Coverage Gaps"
-              value={coverage?.gaps.length ?? 0}
-              prefix={<ExclamationCircleOutlined style={{ color: coverage?.gaps.length ? '#ef4444' : '#10b981' }} />}
-              valueStyle={{ color: coverage?.gaps.length ? '#ef4444' : '#10b981' }}
+              title="Conflicts"
+              value={coverage?.totalConflicts ?? 0}
+              prefix={<WarningOutlined style={{ color: '#ef4444' }} />}
+              valueStyle={{ color: '#ef4444' }}
             />
           </Card>
         </Col>
       </Row>
 
-      {/* Coverage Progress */}
-      {coverage && (
-        <Card title="Coverage Progress" style={{ marginTop: 16 }}>
-          <Progress
-            percent={Math.round(coverage.coveragePercentage)}
-            strokeColor={{
-              '0%': '#4CAF50',
-              '100%': '#2196F3',
-            }}
-            size="default"
-          />
-          <div style={{ marginTop: 8 }}>
-            <Text type="secondary">
-              {coverage.coveredCategories} of {coverage.totalCategories} categories covered
-            </Text>
-          </div>
-        </Card>
-      )}
-
-      {/* Gaps Alert */}
-      {coverage && coverage.gaps.length > 0 && (
-        <Alert
-          type="warning"
-          message="Coverage Gaps Detected"
-          description={
-            <div>
-              <Text>The following categories have no skills defined:</Text>
-              <div style={{ marginTop: 8 }}>
-                {coverage.gaps.map((gap) => (
-                  <Tag key={gap} color="red" style={{ marginBottom: 4 }}>{gap}</Tag>
-                ))}
-              </div>
-            </div>
-          }
-          showIcon
-          style={{ marginTop: 16 }}
-        />
-      )}
-
       <Row gutter={16} style={{ marginTop: 16 }}>
-        {/* Category Breakdown */}
+        {/* Most connected skills */}
         <Col span={14}>
-          <Card title="Category Breakdown">
-            {coverage && coverage.categories.length > 0 ? (
-              coverage.categories.map((cat, i) => (
-                <Card key={i} size="small" style={{ marginBottom: 8 }}>
-                  <Row align="middle">
+          <Card title="Most Connected Skills">
+            {topConnected.length > 0 ? (
+              topConnected.map((s) => (
+                <Card key={s.id} size="small" style={{ marginBottom: 8 }}>
+                  <Row align="middle" gutter={8}>
                     <Col span={8}>
-                      <Text strong>{cat.category}</Text>
+                      <Link onClick={() => goToGraph(s.id)}>
+                        {String(s.name || s.id).split('/').pop()}
+                      </Link>
+                      {s.category && (
+                        <div><Tag style={{ fontSize: 10, marginTop: 2 }}>{String(s.category)}</Tag></div>
+                      )}
                     </Col>
                     <Col span={8}>
-                      <Space>
-                        <Tag color="blue">{cat.skillCount} skills</Tag>
-                        <Tag color={difficultyColors[cat.avgDifficulty] ?? 'default'}>
-                          {cat.avgDifficulty}
-                        </Tag>
+                      <Space wrap size={4}>
+                        <Tag color="blue">{s.dependencyCount} deps</Tag>
+                        <Tag color="green">{s.complementCount} comp</Tag>
+                        <Tag color={s.conflictCount > 0 ? 'red' : 'default'}>{s.conflictCount} conf</Tag>
                       </Space>
                     </Col>
                     <Col span={8}>
-                      <Progress percent={Math.round(cat.percentage)} size="small" />
+                      <Progress
+                        percent={maxTotal > 0 ? Math.round((s.total / maxTotal) * 100) : 0}
+                        size="small"
+                        format={() => `${s.total}`}
+                      />
                     </Col>
                   </Row>
-                  {cat.tools.length > 0 && (
-                    <div style={{ marginTop: 4 }}>
-                      <Text type="secondary" style={{ fontSize: 11 }}>Tools: </Text>
-                      {cat.tools.slice(0, 5).map((tool) => (
-                        <Tag key={tool} style={{ fontSize: 10, marginBottom: 2 }}>{tool}</Tag>
-                      ))}
-                      {cat.tools.length > 5 && (
-                        <Text type="secondary" style={{ fontSize: 10 }}>+{cat.tools.length - 5} more</Text>
-                      )}
-                    </div>
-                  )}
                 </Card>
               ))
             ) : (
-              <Empty description="No category data available" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+              <Empty description="No skill data available" image={Empty.PRESENTED_IMAGE_SIMPLE} />
             )}
           </Card>
+
+          {/* Full per-skill table */}
+          {coverage && coverage.skills.length > 10 && (
+            <Card title="All Skills" style={{ marginTop: 16 }}>
+              <Table
+                size="small"
+                rowKey="id"
+                pagination={{ pageSize: 10, showSizeChanger: false }}
+                dataSource={coverage.skills}
+                columns={[
+                  {
+                    title: 'Skill',
+                    dataIndex: 'name',
+                    key: 'name',
+                    render: (v: unknown, r) => (
+                      <Link onClick={() => goToGraph(r.id)}>
+                        {String(v || r.id).split('/').pop()}
+                      </Link>
+                    ),
+                  },
+                  { title: 'Category', dataIndex: 'category', key: 'category', render: (v: unknown) => v ? String(v) : <Text type="secondary">—</Text> },
+                  { title: 'Deps', dataIndex: 'dependencyCount', key: 'deps', sorter: (a, b) => a.dependencyCount - b.dependencyCount },
+                  { title: 'Comp', dataIndex: 'complementCount', key: 'comp', sorter: (a, b) => a.complementCount - b.complementCount },
+                  { title: 'Conf', dataIndex: 'conflictCount', key: 'conf', sorter: (a, b) => a.conflictCount - b.conflictCount },
+                ]}
+              />
+            </Card>
+          )}
         </Col>
 
-        {/* Graph Analysis */}
+        {/* Graph distribution + orphans */}
         <Col span={10}>
-          <Card title="Graph Analysis">
+          <Card title="Graph Distribution">
             {graphAnalysis ? (
               <>
                 <Descriptions column={1} size="small">
                   <Descriptions.Item label="Total Nodes">{graphAnalysis.totalNodes}</Descriptions.Item>
                   <Descriptions.Item label="Total Edges">{graphAnalysis.totalEdges}</Descriptions.Item>
-                  <Descriptions.Item label="Avg Connectivity">
-                    {graphAnalysis.avgConnectivity.toFixed(2)}
-                  </Descriptions.Item>
                 </Descriptions>
 
-                {graphAnalysis.clusters.length > 0 && (
+                {Object.keys(graphAnalysis.nodesByType ?? {}).length > 0 && (
                   <>
-                    <Divider orientation="left" style={{ fontSize: 13 }}>Clusters ({graphAnalysis.clusters.length})</Divider>
-                    {graphAnalysis.clusters.slice(0, 5).map((cluster) => (
-                      <Card key={cluster.id} size="small" style={{ marginBottom: 4 }}>
-                        <Space>
-                          <Text strong>{cluster.name}</Text>
-                          <Tag>{cluster.size} skills</Tag>
-                        </Space>
-                      </Card>
-                    ))}
+                    <Divider titlePlacement="left" style={{ fontSize: 13 }}>Nodes by Type</Divider>
+                    <Space wrap>
+                      {Object.entries(graphAnalysis.nodesByType).map(([t, c]) => (
+                        <Tag key={t} color="blue">{t}: {c}</Tag>
+                      ))}
+                    </Space>
                   </>
                 )}
 
-                {graphAnalysis.centralSkills.length > 0 && (
+                {Object.keys(graphAnalysis.edgesByType ?? {}).length > 0 && (
                   <>
-                    <Divider orientation="left" style={{ fontSize: 13 }}>Central Skills</Divider>
-                    {graphAnalysis.centralSkills.slice(0, 5).map((skill) => (
-                      <Card key={skill.id} size="small" style={{ marginBottom: 4 }}>
-                        <Space>
-                          <Text>{skill.name}</Text>
-                          <Tag color="purple">centrality: {skill.centrality.toFixed(3)}</Tag>
-                        </Space>
-                      </Card>
-                    ))}
+                    <Divider titlePlacement="left" style={{ fontSize: 13 }}>Edges by Type</Divider>
+                    <Space wrap>
+                      {Object.entries(graphAnalysis.edgesByType).map(([t, c]) => (
+                        <Tag key={t} color="cyan">{t}: {c}</Tag>
+                      ))}
+                    </Space>
                   </>
                 )}
 
-                {graphAnalysis.orphanSkills.length > 0 && (
+                {Object.keys(graphAnalysis.categories ?? {}).length > 0 && (
                   <>
-                    <Divider orientation="left" style={{ fontSize: 13 }}>Orphan Skills (No Connections)</Divider>
-                    {graphAnalysis.orphanSkills.slice(0, 10).map((skill) => (
-                      <Tag key={skill.id} color="default" style={{ marginBottom: 4 }}>{skill.name}</Tag>
-                    ))}
-                    {graphAnalysis.orphanSkills.length > 10 && (
-                      <Text type="secondary" style={{ fontSize: 11 }}>
-                        +{graphAnalysis.orphanSkills.length - 10} more
-                      </Text>
-                    )}
+                    <Divider titlePlacement="left" style={{ fontSize: 13 }}>Skill Categories</Divider>
+                    <Space wrap>
+                      {Object.entries(graphAnalysis.categories).map(([c, n]) => (
+                        <Tag key={c} color="purple">{c}: {n}</Tag>
+                      ))}
+                    </Space>
                   </>
                 )}
               </>
             ) : (
               <Empty description="No graph analysis data" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            )}
+          </Card>
+
+          <Card title={`Orphan Skills (${orphans.length})`} style={{ marginTop: 16 }}>
+            {orphans.length > 0 ? (
+              <>
+                <Text type="secondary" style={{ display: 'block', marginBottom: 8, fontSize: 12 }}>
+                  Skills with no dependency, complement, or conflict relations — candidates for wiring up.
+                </Text>
+                <Space wrap>
+                  {orphans.slice(0, 20).map((s) => (
+                    <Tag key={s.id} style={{ marginBottom: 4 }}>
+                      <Link onClick={() => goToGraph(s.id)}>{String(s.name || s.id).split('/').pop()}</Link>
+                    </Tag>
+                  ))}
+                </Space>
+                {orphans.length > 20 && (
+                  <Text type="secondary" style={{ fontSize: 11 }}>+{orphans.length - 20} more in the table</Text>
+                )}
+              </>
+            ) : (
+              <Empty description="No orphans — every skill is connected" image={Empty.PRESENTED_IMAGE_SIMPLE} />
             )}
           </Card>
         </Col>

@@ -282,23 +282,30 @@ const SkillAnalysis: React.FC = () => {
                     <div>
                       <Descriptions column={2} size="small">
                         <Descriptions.Item label="Total Dependencies">{skillDeps.totalDependencies}</Descriptions.Item>
-                        <Descriptions.Item label="Max Depth">{skillDeps.maxDepth}</Descriptions.Item>
+                        <Descriptions.Item label="Nodes in Chain">{skillDeps.nodes.length}</Descriptions.Item>
                       </Descriptions>
 
-                      {skillDeps.dependencies.length > 0 && (
+                      {skillDeps.nodes.length > 0 && (
                         <div style={{ marginTop: 8 }}>
                           <Divider style={{ margin: '8px 0' }} />
-                          {skillDeps.dependencies.map((dep) => (
-                            <Card key={dep.skillId} size="small" style={{ marginBottom: 4 }}>
+                          {skillDeps.nodes.slice(0, 10).map((dep) => (
+                            <Card key={dep.id} size="small" style={{ marginBottom: 4 }}>
                               <Space>
-                                <Link onClick={() => goToGraph(dep.skillId)}>
-                                  {dep.skillName}
+                                <Link onClick={() => goToGraph(dep.id)}>
+                                  {String(dep.displayName || dep.name || dep.id)}
                                 </Link>
-                                <Tag color="blue">{dep.dependencyType}</Tag>
-                                <Tag>depth: {dep.depth}</Tag>
+                                <Tag color="blue">{String(dep.type)}</Tag>
+                                {typeof dep.pathStrength === 'number' && (
+                                  <Tag color="cyan">strength: {dep.pathStrength.toFixed(2)}</Tag>
+                                )}
                               </Space>
                             </Card>
                           ))}
+                          {skillDeps.nodes.length > 10 && (
+                            <Text type="secondary" style={{ fontSize: 11 }}>
+                              +{skillDeps.nodes.length - 10} more — open in graph for the full chain
+                            </Text>
+                          )}
                         </div>
                       )}
                     </div>
@@ -364,24 +371,25 @@ const SkillAnalysis: React.FC = () => {
               {skillImpact ? (
                 <div>
                   <Descriptions column={1} size="small">
-                    <Descriptions.Item label="Directly Affected">
-                      <Statistic value={skillImpact.directlyAffected} />
+                    <Descriptions.Item label="Affected Nodes">
+                      <Statistic value={skillImpact.totalAffectedNodes} />
                     </Descriptions.Item>
-                    <Descriptions.Item label="Indirectly Affected">
-                      <Statistic value={skillImpact.indirectlyAffected} />
+                    <Descriptions.Item label="Risk Level">
+                      <Tag color={skillImpact.riskLevel === 'high' ? 'red' : skillImpact.riskLevel === 'medium' ? 'orange' : 'green'}>
+                        {skillImpact.riskLevel}
+                      </Tag>
                     </Descriptions.Item>
-                    <Descriptions.Item label="Total Affected">
-                      <Statistic value={skillImpact.totalAffected} />
+                    <Descriptions.Item label="Weighted Blast Mass">
+                      {skillImpact.totalEdgeWeight.toFixed(2)} / {skillImpact.weightedEdgeCount} edges
                     </Descriptions.Item>
                   </Descriptions>
-                  {skillImpact.affectedSkills.length > 0 && (
+                  {skillImpact.affectedByType.length > 0 && (
                     <div style={{ marginTop: 8, maxHeight: 200, overflow: 'auto' }}>
-                      {skillImpact.affectedSkills.slice(0, 10).map((s) => (
-                        <Card key={s.id} size="small" style={{ marginBottom: 4 }}>
+                      {skillImpact.affectedByType.slice(0, 10).map((t) => (
+                        <Card key={t.nodeType} size="small" style={{ marginBottom: 4 }}>
                           <Space>
-                            <Link onClick={() => goToGraph(s.id)}>{s.name}</Link>
-                            <Tag>{s.relationType}</Tag>
-                            <Tag>dist: {s.distance}</Tag>
+                            <Tag>{t.nodeType}</Tag>
+                            <Text style={{ fontSize: 12 }}>{t.count} node(s)</Text>
                           </Space>
                         </Card>
                       ))}

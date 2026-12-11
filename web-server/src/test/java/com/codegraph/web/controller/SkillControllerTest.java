@@ -4,6 +4,7 @@ import com.codegraph.store.GraphStore;
 import com.codegraph.web.entity.ImportJob;
 import com.codegraph.web.exception.GraphExceptionHandler;
 import com.codegraph.web.service.ImportTaskService;
+import com.codegraph.web.service.ProjectScope;
 import com.skillsgraph.importer.SkillImporter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class SkillControllerTest {
 
+    // Every omitted projectId resolves to this default (see ProjectScope).
+    private static final String DEFAULT_PID = "android-knowledge-graph";
+
     private MockMvc mockMvc;
 
     @Mock
@@ -39,7 +43,7 @@ class SkillControllerTest {
     @BeforeEach
     void setUp() throws Exception {
         MockitoAnnotations.openMocks(this);
-        SkillController controller = new SkillController(repository, importer, taskService);
+        SkillController controller = new SkillController(repository, importer, taskService, new ProjectScope(DEFAULT_PID, false));
 
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
@@ -62,7 +66,7 @@ class SkillControllerTest {
         data.put("edges", List.of());
         data.put("totalDependencies", 0);
         data.put("summary", "No dependencies");
-        when(repository.findSkillDependencies("skill-1", 3)).thenReturn(data);
+        when(repository.findSkillDependencies("skill-1", 3, DEFAULT_PID)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/skill-1/dependencies"))
                 .andExpect(status().isOk())
@@ -76,7 +80,7 @@ class SkillControllerTest {
         data.put("conflicts", List.of());
         data.put("total", 0L);
         data.put("summary", "No conflicts");
-        when(repository.findSkillConflicts("skill-1")).thenReturn(data);
+        when(repository.findSkillConflicts("skill-1", DEFAULT_PID)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/skill-1/conflicts"))
                 .andExpect(status().isOk())
@@ -89,7 +93,7 @@ class SkillControllerTest {
         data.put("complements", List.of());
         data.put("total", 0L);
         data.put("summary", "No complements");
-        when(repository.findSkillComplements("skill-1")).thenReturn(data);
+        when(repository.findSkillComplements("skill-1", DEFAULT_PID)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/skill-1/complements"))
                 .andExpect(status().isOk())
@@ -102,7 +106,7 @@ class SkillControllerTest {
         data.put("skills", List.of());
         data.put("totalSkills", 0);
         data.put("summary", "No skills");
-        when(repository.analyzeSkillCoverage(null)).thenReturn(data);
+        when(repository.analyzeSkillCoverage(DEFAULT_PID)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/coverage"))
                 .andExpect(status().isOk())
@@ -115,7 +119,7 @@ class SkillControllerTest {
         data.put("skills", List.of());
         data.put("category", "testing");
         data.put("total", 0);
-        when(repository.findSkillsByCategory("testing", null)).thenReturn(data);
+        when(repository.findSkillsByCategory("testing", DEFAULT_PID)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/category/testing"))
                 .andExpect(status().isOk())
@@ -128,7 +132,7 @@ class SkillControllerTest {
         data.put("affectedByType", List.of());
         data.put("totalAffectedNodes", 0);
         data.put("riskLevel", "low");
-        when(repository.findSkillImpact("skill-1", 5)).thenReturn(data);
+        when(repository.findSkillImpact("skill-1", 5, DEFAULT_PID)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/skill-1/impact"))
                 .andExpect(status().isOk())
@@ -141,7 +145,7 @@ class SkillControllerTest {
         data.put("substitutes", List.of());
         data.put("sharedParents", List.of());
         data.put("total", 0L);
-        when(repository.findSkillSubstitutes("skill-1")).thenReturn(data);
+        when(repository.findSkillSubstitutes("skill-1", DEFAULT_PID)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/skill-1/substitutes"))
                 .andExpect(status().isOk())
@@ -154,7 +158,7 @@ class SkillControllerTest {
         data.put("totalNodes", 10);
         data.put("totalEdges", 5);
         data.put("categories", Map.of("testing", 3L));
-        when(repository.analyzeSkillGraph(null)).thenReturn(data);
+        when(repository.analyzeSkillGraph(DEFAULT_PID)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/analysis"))
                 .andExpect(status().isOk())
@@ -168,7 +172,7 @@ class SkillControllerTest {
         data.put("nodes", List.of());
         data.put("edges", List.of());
         data.put("totalDependencies", 0);
-        when(repository.findSkillDependencies("skill-1", 3)).thenReturn(data);
+        when(repository.findSkillDependencies("skill-1", 3, "proj-1")).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/skill-1/dependencies")
                         .param("projectId", "proj-1"))
@@ -182,7 +186,7 @@ class SkillControllerTest {
         data.put("affectedByType", List.of());
         data.put("totalAffectedNodes", 0);
         data.put("riskLevel", "low");
-        when(repository.findSkillImpact("skill-1", 10)).thenReturn(data);
+        when(repository.findSkillImpact("skill-1", 10, null)).thenReturn(data);
 
         mockMvc.perform(get("/api/v1/skills/skill-1/impact")
                         .param("maxDepth", "10"))

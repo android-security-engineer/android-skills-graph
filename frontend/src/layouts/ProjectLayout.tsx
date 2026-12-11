@@ -21,7 +21,7 @@ import {
   BranchesOutlined,
   EyeInvisibleOutlined,
   DeleteOutlined,
-  ShieldOutlined,
+  PieChartOutlined,
   AlertOutlined,
   FileSearchOutlined,
   SettingOutlined,
@@ -30,6 +30,9 @@ import {
   ClockCircleOutlined,
   SafetyCertificateOutlined,
   ApiOutlined,
+  LinkOutlined,
+  TeamOutlined,
+  FieldTimeOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import type { Project } from '../types';
@@ -76,17 +79,25 @@ const ProjectLayout: React.FC = () => {
         { key: basePath, icon: <DashboardOutlined />, label: 'Dashboard' },
       ],
     },
+    { type: 'group' as const, label: 'Skill Map', key: 'grp-skills',
+      children: [
+        { key: `${basePath}/skills/map`, icon: <ApartmentOutlined />, label: 'Skill Map' },
+        { key: `${basePath}/skills/explorer`, icon: <SearchOutlined />, label: 'Skill Explorer' },
+        { key: `${basePath}/skills/coverage`, icon: <PieChartOutlined />, label: 'Skill Coverage' },
+        { key: `${basePath}/analysis`, icon: <NodeIndexOutlined />, label: 'Deep Analysis' },
+        { key: `${basePath}/skills`, icon: <SettingOutlined />, label: 'Skill Manager' },
+      ],
+    },
     { type: 'group' as const, label: 'Analysis', key: 'grp-analysis',
       children: [
         { key: `${basePath}/security`, icon: <SafetyOutlined />, label: 'Security' },
         { key: `${basePath}/entrypoints`, icon: <RocketOutlined />, label: 'Entry Points' },
         { key: `${basePath}/frameworks`, icon: <AppstoreOutlined />, label: 'Frameworks' },
-        { key: `${basePath}/analysis`, icon: <NodeIndexOutlined />, label: 'Deep Analysis' },
         { key: `${basePath}/crypto`, icon: <LockOutlined />, label: 'Crypto Chains' },
         { key: `${basePath}/network`, icon: <GlobalOutlined />, label: 'Network' },
         { key: `${basePath}/taint`, icon: <BranchesOutlined />, label: 'Taint Analysis' },
         { key: `${basePath}/hierarchy`, icon: <ApartmentOutlined />, label: 'Hierarchy' },
-        { key: `${basePath}/anti-re`, icon: <ShieldOutlined />, label: 'Anti-RE' },
+        { key: `${basePath}/anti-re`, icon: <SafetyOutlined />, label: 'Anti-RE' },
         { key: `${basePath}/attack-surface`, icon: <AlertOutlined />, label: 'Attack Surface' },
         { key: `${basePath}/malware`, icon: <BugOutlined />, label: 'Malware Scan' },
         { key: `${basePath}/config-security`, icon: <SettingOutlined />, label: 'Config Audit' },
@@ -96,11 +107,12 @@ const ProjectLayout: React.FC = () => {
         { key: `${basePath}/permissions-flow`, icon: <SafetyCertificateOutlined />, label: 'Perm Flow' },
         { key: `${basePath}/resource-refs`, icon: <FileSearchOutlined />, label: 'Resources' },
         { key: `${basePath}/jni-interaction`, icon: <ApiOutlined />, label: 'JNI' },
+        { key: `${basePath}/api-evolution`, icon: <FieldTimeOutlined />, label: 'API Evolution' },
       ],
     },
     { type: 'group' as const, label: 'Explorer', key: 'grp-explorer',
       children: [
-        { key: `${basePath}/graph`, icon: <ApartmentOutlined />, label: 'Call Graph' },
+        { key: `${basePath}/graph`, icon: <ApartmentOutlined />, label: 'Knowledge Graph' },
         { key: `${basePath}/chain`, icon: <SwapRightOutlined />, label: 'Chain Trace' },
         { key: `${basePath}/strings`, icon: <SearchOutlined />, label: 'Strings' },
         { key: `${basePath}/strings-intel`, icon: <FileSearchOutlined />, label: 'String Intel' },
@@ -110,10 +122,17 @@ const ProjectLayout: React.FC = () => {
     },
     { type: 'group' as const, label: 'Tools', key: 'grp-tools',
       children: [
-        { key: `${basePath}/upload`, icon: <UploadOutlined />, label: 'Upload APK' },
+        { key: `${basePath}/upload`, icon: <UploadOutlined />, label: 'Import Skills' },
         { key: `${basePath}/diff`, icon: <SwapOutlined />, label: 'Diff' },
         { key: `${basePath}/obfuscation`, icon: <EyeInvisibleOutlined />, label: 'Obfuscation' },
         { key: `${basePath}/deadcode`, icon: <DeleteOutlined />, label: 'Dead Code' },
+      ],
+    },
+    { type: 'group' as const, label: 'Administration', key: 'grp-admin',
+      children: [
+        { key: `${basePath}/kb-relations`, icon: <LinkOutlined />, label: 'KB Relations' },
+        { key: `${basePath}/cross-kb-links`, icon: <GlobalOutlined />, label: 'Cross-KB Links' },
+        { key: `${basePath}/system`, icon: <TeamOutlined />, label: 'System' },
       ],
     },
   ];
@@ -130,12 +149,16 @@ const ProjectLayout: React.FC = () => {
     [`${basePath}/entrypoints`]: 'Entry Points',
     [`${basePath}/frameworks`]: 'Frameworks',
     [`${basePath}/analysis`]: 'Deep Analysis',
-    [`${basePath}/graph`]: 'Call Graph',
+    [`${basePath}/skills/map`]: 'Skill Map',
+    [`${basePath}/skills/explorer`]: 'Skill Explorer',
+    [`${basePath}/skills/coverage`]: 'Skill Coverage',
+    [`${basePath}/skills`]: 'Skill Manager',
+    [`${basePath}/graph`]: 'Knowledge Graph',
     [`${basePath}/chain`]: 'Chain Trace',
     [`${basePath}/strings`]: 'Strings',
     [`${basePath}/patterns`]: 'Patterns',
     [`${basePath}/nodes`]: 'Node List',
-    [`${basePath}/upload`]: 'Upload APK',
+    [`${basePath}/upload`]: 'Import Skills',
     [`${basePath}/diff`]: 'Diff',
     [`${basePath}/crypto`]: 'Crypto Chains',
     [`${basePath}/network`]: 'Network Endpoints',
@@ -154,6 +177,10 @@ const ProjectLayout: React.FC = () => {
     [`${basePath}/permissions-flow`]: 'Permission Flow',
     [`${basePath}/resource-refs`]: 'Resource References',
     [`${basePath}/jni-interaction`]: 'JNI Interaction',
+    [`${basePath}/kb-relations`]: 'KB Relations',
+    [`${basePath}/cross-kb-links`]: 'Cross-KB Links',
+    [`${basePath}/system`]: 'System',
+    [`${basePath}/api-evolution`]: 'API Evolution',
   };
 
   const breadcrumbItems = [
@@ -178,7 +205,7 @@ const ProjectLayout: React.FC = () => {
           onClick={() => navigate('/')}
           style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', cursor: 'pointer', whiteSpace: 'nowrap' }}
         >
-          Code Graph
+          Skills Graph
         </span>
         <Menu
           mode="horizontal"

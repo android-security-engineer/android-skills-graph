@@ -1,0 +1,2177 @@
+[
+  {
+    "id": "android-fundamentals",
+    "name": "Android 应用基础",
+    "description": "理解 Android 应用的运行模型:APK 结构、四大组件、进程与沙箱、ART 运行时。",
+    "category": "android-dev-basics",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "apk-structure",
+      "process-model",
+      "app-sandbox"
+    ],
+    "concepts": [
+      {
+        "id": "apk-structure",
+        "name": "APK 结构",
+        "description": "APK 是 zip 包,含 classes.dex、resources.arsc、AndroidManifest.xml、res/、lib/、META-INF/ 签名。",
+        "domain": "android"
+      },
+      {
+        "id": "art-runtime",
+        "name": "ART 运行时",
+        "description": "Android Runtime,AOT/JIT 混合编译 DEX 字节码,替代早期 Dalvik VM。",
+        "domain": "android"
+      },
+      {
+        "id": "app-sandbox",
+        "name": "应用沙箱",
+        "description": "每个应用以独立 UID 运行,基于 Linux 用户隔离实现进程与数据隔离。",
+        "domain": "android"
+      }
+    ],
+    "relations": []
+  },
+  {
+    "id": "android-manifest",
+    "name": "AndroidManifest 解析",
+    "description": "声明组件、权限、intent-filter、exported 属性与 minSdk/targetSdk。是攻击面分析的起点。",
+    "category": "android-dev-basics",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "manifest-analysis",
+      "permission-model",
+      "attack-surface"
+    ],
+    "concepts": [
+      {
+        "id": "androidmanifest",
+        "name": "AndroidManifest.xml",
+        "description": "应用清单,声明组件、权限、特性与入口。",
+        "domain": "android"
+      },
+      {
+        "id": "exported-component",
+        "name": "exported 组件",
+        "description": "android:exported=true 的组件可被其他应用调用,是常见攻击入口。",
+        "domain": "security"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "需先理解应用基础模型",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "activity-lifecycle",
+    "name": "Activity 生命周期",
+    "description": "掌握 onCreate/onStart/onResume/onPause/onStop/onDestroy 及配置变更、状态保存。",
+    "category": "android-components",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "lifecycle",
+      "state-management"
+    ],
+    "concepts": [
+      {
+        "id": "activity-lifecycle",
+        "name": "Activity 生命周期",
+        "description": "Activity 从创建到销毁的回调序列,受配置变更与系统回收影响。",
+        "domain": "android"
+      },
+      {
+        "id": "intent",
+        "name": "Intent",
+        "description": "组件间通信的消息对象,支持显式与隐式调用。",
+        "domain": "android"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "组件运行于应用模型之上",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "service-broadcast",
+    "name": "Service 与 BroadcastReceiver",
+    "description": "后台任务、前台服务、绑定服务,以及广播的注册与接收。",
+    "category": "android-components",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "background-task",
+      "ipc"
+    ],
+    "concepts": [
+      {
+        "id": "binder-ipc",
+        "name": "Binder IPC",
+        "description": "Android 跨进程通信核心机制,四大组件与系统服务皆依赖。",
+        "domain": "android"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "activity-lifecycle",
+        "description": "共享组件生命周期模型",
+        "strength": "medium"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "android-manifest",
+        "description": "组件需在清单中声明",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "content-provider",
+    "name": "ContentProvider 数据共享",
+    "description": "跨应用结构化数据共享、URI 权限、provider 注入风险。",
+    "category": "android-components",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "data-sharing",
+      "uri-permission"
+    ],
+    "concepts": [
+      {
+        "id": "content-provider",
+        "name": "ContentProvider",
+        "description": "以 URI 暴露结构化数据的组件,配置不当易导致数据泄露或 SQL 注入。",
+        "domain": "android"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-manifest",
+        "description": "需声明并控制 exported",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "ui-view-compose",
+    "name": "UI:View 体系与 Jetpack Compose",
+    "description": "传统 View/XML 布局与声明式 Compose,measure/layout/draw 流程。",
+    "category": "android-ui",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "layout",
+      "compose",
+      "rendering"
+    ],
+    "concepts": [
+      {
+        "id": "jetpack-compose",
+        "name": "Jetpack Compose",
+        "description": "声明式 UI 工具包,以 @Composable 函数描述界面。",
+        "domain": "android"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "activity-lifecycle",
+        "description": "UI 渲染依附于组件生命周期",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "data-storage",
+    "name": "数据存储:Room/DataStore/文件",
+    "description": "SharedPreferences/DataStore、Room(SQLite)、文件与 MediaStore 的选型与安全。",
+    "category": "android-data",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "persistence",
+      "sqlite",
+      "datastore"
+    ],
+    "concepts": [
+      {
+        "id": "room-orm",
+        "name": "Room ORM",
+        "description": "基于 SQLite 的编译期校验 ORM,Jetpack 组件。",
+        "domain": "android"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "strength": "medium",
+        "description": "基于应用沙箱的私有存储"
+      }
+    ]
+  },
+  {
+    "id": "concurrency-coroutines",
+    "name": "并发:线程与 Kotlin 协程",
+    "description": "主线程模型、Handler/Looper、协程与结构化并发、Flow。",
+    "category": "android-concurrency",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "threading",
+      "coroutines",
+      "async"
+    ],
+    "concepts": [
+      {
+        "id": "looper-handler",
+        "name": "Looper/Handler",
+        "description": "消息循环机制,实现线程间通信与主线程调度。",
+        "domain": "android"
+      },
+      {
+        "id": "kotlin-coroutine",
+        "name": "Kotlin 协程",
+        "description": "轻量级并发原语,支持挂起函数与结构化并发。",
+        "domain": "android"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "activity-lifecycle",
+        "strength": "medium",
+        "description": "协程作用域常绑定生命周期"
+      }
+    ]
+  },
+  {
+    "id": "networking",
+    "name": "网络:OkHttp/Retrofit 与 TLS",
+    "description": "HTTP 客户端、拦截器、TLS、证书校验与 NetworkSecurityConfig。",
+    "category": "android-network",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "http",
+      "retrofit",
+      "tls"
+    ],
+    "concepts": [
+      {
+        "id": "ssl-pinning",
+        "name": "证书锁定 (SSL Pinning)",
+        "description": "将服务端证书/公钥固定在客户端,防止中间人;逆向中常需绕过。",
+        "domain": "security"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "concurrency-coroutines",
+        "strength": "medium",
+        "description": "网络请求需异步执行"
+      }
+    ]
+  },
+  {
+    "id": "build-gradle",
+    "name": "构建系统:Gradle 与 R8",
+    "description": "Gradle 构建流程、依赖管理、productFlavors,以及 R8/ProGuard 收缩混淆。",
+    "category": "android-build",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "gradle",
+      "build",
+      "shrink-obfuscate"
+    ],
+    "concepts": [
+      {
+        "id": "proguard-r8",
+        "name": "R8/ProGuard",
+        "description": "代码收缩、优化与混淆工具,影响逆向可读性。",
+        "domain": "android"
+      },
+      {
+        "id": "gradle-build",
+        "name": "Gradle 构建",
+        "description": "Android 官方构建系统,基于任务图增量编译。",
+        "domain": "android"
+      }
+    ],
+    "tools": [
+      {
+        "id": "gradle",
+        "name": "Gradle",
+        "description": "构建自动化工具。",
+        "tool_type": "custom"
+      },
+      {
+        "id": "android-studio",
+        "name": "Android Studio",
+        "description": "官方 IDE。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "strength": "medium",
+        "description": "构建产物即 APK"
+      }
+    ]
+  },
+  {
+    "id": "app-hardening",
+    "name": "应用加固与防护",
+    "description": "代码混淆、加壳、完整性校验、反调试、SafetyNet/Play Integrity。",
+    "category": "android-security",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "obfuscation",
+      "packing",
+      "anti-tamper"
+    ],
+    "concepts": [
+      {
+        "id": "obfuscation",
+        "name": "代码混淆",
+        "description": "重命名、控制流平坦化、字符串加密等,增加逆向成本。",
+        "domain": "security"
+      },
+      {
+        "id": "packers",
+        "name": "加壳/壳",
+        "description": "运行时解密并加载真实 DEX 的保护方案,需脱壳还原。",
+        "domain": "security"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "build-gradle",
+        "strength": "medium",
+        "description": "混淆是构建环节的一部分"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "static-analysis-jadx",
+        "description": "加固直接对抗静态分析",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "static-analysis-jadx",
+    "name": "静态分析:反编译 APK",
+    "description": "用 jadx/JEB 反编译为 Java 伪代码,apktool 还原资源与 Smali,梳理代码结构与入口。",
+    "category": "re-static",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "decompile",
+      "code-review",
+      "entrypoint-discovery"
+    ],
+    "concepts": [
+      {
+        "id": "smali",
+        "name": "Smali",
+        "description": "Dalvik 字节码的human-readable 汇编表示。",
+        "domain": "reverse-engineering"
+      },
+      {
+        "id": "dex-format",
+        "name": "DEX 格式",
+        "description": "Dalvik Executable,Android 的字节码容器格式。",
+        "domain": "reverse-engineering"
+      }
+    ],
+    "tools": [
+      {
+        "id": "jadx",
+        "name": "jadx",
+        "description": "DEX 到 Java 反编译器。",
+        "tool_type": "custom"
+      },
+      {
+        "id": "apktool",
+        "name": "apktool",
+        "description": "APK 资源与 Smali 反编译/回编译。",
+        "tool_type": "custom"
+      },
+      {
+        "id": "jeb",
+        "name": "JEB",
+        "description": "商业反编译与分析平台。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-manifest",
+        "description": "从清单定位组件入口",
+        "strength": "strong"
+      },
+      {
+        "type": "DEPENDS_ON",
+        "target": "smali-bytecode",
+        "description": "需理解字节码语义",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "smali-bytecode",
+    "name": "Smali/Dalvik 字节码",
+    "description": "读懂寄存器、指令集、方法签名与类型描述符,支持手改 Smali 后回编译。",
+    "category": "re-bytecode",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "smali",
+      "bytecode-patch",
+      "repackage"
+    ],
+    "concepts": [
+      {
+        "id": "dalvik-bytecode",
+        "name": "Dalvik 字节码",
+        "description": "基于寄存器的指令集,运行于 ART/Dalvik。",
+        "domain": "reverse-engineering"
+      }
+    ],
+    "tools": [
+      {
+        "id": "smali-baksmali",
+        "name": "smali/baksmali",
+        "description": "DEX 与 Smali 互转汇编器。",
+        "tool_type": "custom"
+      },
+      {
+        "id": "dex2jar",
+        "name": "dex2jar",
+        "description": "DEX 转 jar 以便用 Java 工具分析。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "需理解 ART/DEX",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "repackage-resign",
+    "name": "二次打包与重签名",
+    "description": "修改 Smali/资源后用 apktool 回编译、zipalign 与 apksigner 重签名安装。",
+    "category": "re-static",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "repackage",
+      "resign",
+      "patching"
+    ],
+    "tools": [
+      {
+        "id": "apksigner",
+        "name": "apksigner",
+        "description": "APK v1/v2/v3 签名工具。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "static-analysis-jadx",
+        "description": "在静态分析基础上修改并重打包",
+        "strength": "strong"
+      },
+      {
+        "type": "DEPENDS_ON",
+        "target": "smali-bytecode",
+        "description": "改 Smali 需懂字节码",
+        "strength": "strong"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "integrity-check",
+        "description": "重签名会破坏完整性校验",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "dynamic-frida",
+    "name": "动态分析:Frida 插桩",
+    "description": "运行时 Hook Java/Native 函数,查看参数返回值、改写逻辑、dump 内存与密钥。",
+    "category": "re-dynamic",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "runtime-hook",
+      "instrumentation",
+      "memory-dump"
+    ],
+    "parameters": [
+      {
+        "name": "package",
+        "type": "string",
+        "required": true,
+        "description": "目标应用包名"
+      },
+      {
+        "name": "script",
+        "type": "string",
+        "required": true,
+        "description": "Frida JS 脚本路径"
+      },
+      {
+        "name": "spawn",
+        "type": "boolean",
+        "required": false,
+        "default_value": "true",
+        "description": "是否以 spawn 方式启动以 Hook 早期初始化"
+      }
+    ],
+    "concepts": [
+      {
+        "id": "hooking",
+        "name": "Hook 技术",
+        "description": "在运行时拦截并改写函数行为的技术。",
+        "domain": "reverse-engineering"
+      }
+    ],
+    "tools": [
+      {
+        "id": "frida",
+        "name": "Frida",
+        "description": "动态插桩框架,支持 Java/Native Hook。",
+        "tool_type": "custom"
+      },
+      {
+        "id": "objection",
+        "name": "objection",
+        "description": "基于 Frida 的运行时移动安全测试工具。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "static-analysis-jadx",
+        "description": "先静态定位再动态 Hook",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "smali-bytecode",
+        "description": "字节码知识辅助定位 Hook 点",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "dynamic-xposed",
+    "name": "动态分析:Xposed/LSPosed 模块",
+    "description": "编写 Xposed 模块在框架层 Hook,适合持久化、批量改写应用行为。",
+    "category": "re-dynamic",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "framework-hook",
+      "persistent-hook"
+    ],
+    "tools": [
+      {
+        "id": "xposed",
+        "name": "Xposed/LSPosed",
+        "description": "系统级 Hook 框架。",
+        "tool_type": "custom"
+      },
+      {
+        "id": "magisk",
+        "name": "Magisk",
+        "description": "systemless root 与模块管理。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "dynamic-frida",
+        "description": "另一种 Hook 路线,偏持久化",
+        "strength": "medium"
+      },
+      {
+        "type": "DEPENDS_ON",
+        "target": "smali-bytecode",
+        "description": "需定位类与方法签名",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "native-jni",
+    "name": "Native 层与 JNI 分析",
+    "description": "分析 .so:JNI 注册、ELF 结构、用 IDA/Ghidra 逆向 ARM/ARM64,定位 native 算法。",
+    "category": "re-native",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "native-re",
+      "jni-analysis",
+      "elf"
+    ],
+    "concepts": [
+      {
+        "id": "jni",
+        "name": "JNI",
+        "description": "Java 与 Native 互调接口,RegisterNatives 动态注册常用于隐藏。",
+        "domain": "reverse-engineering"
+      },
+      {
+        "id": "elf-format",
+        "name": "ELF 格式",
+        "description": "Linux/Android native 库的可执行与链接格式。",
+        "domain": "reverse-engineering"
+      }
+    ],
+    "tools": [
+      {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "description": "NSA 开源逆向分析框架。",
+        "tool_type": "custom"
+      },
+      {
+        "id": "ida",
+        "name": "IDA Pro",
+        "description": "商业反汇编与反编译器。",
+        "tool_type": "custom"
+      },
+      {
+        "id": "unidbg",
+        "name": "unidbg",
+        "description": "在 JVM 中模拟执行 Android native 函数。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "理解 JNI 与运行时",
+        "strength": "medium"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dynamic-frida",
+        "description": "Frida 可 Hook native 函数辅助验证",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "unpacking",
+    "name": "脱壳:还原真实 DEX",
+    "description": "识别壳类型,运行时 dump 内存中解密后的 DEX,修复并重组为可分析 APK。",
+    "category": "re-unpacking",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "unpack",
+      "dex-dump",
+      "memory-reconstruction"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "dynamic-frida",
+        "description": "依赖运行时插桩 dump",
+        "strength": "strong"
+      },
+      {
+        "type": "DEPENDS_ON",
+        "target": "native-jni",
+        "description": "强壳的解密多在 native 层",
+        "strength": "medium"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "app-hardening",
+        "description": "脱壳直接对抗加壳保护",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "bypass-ssl-pinning",
+    "name": "绕过证书锁定",
+    "description": "用 Frida/objection 绕过 SSL Pinning,配合 mitmproxy/Burp 抓取 HTTPS 流量。",
+    "category": "re-protocol",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "mitm",
+      "tls-bypass",
+      "traffic-capture"
+    ],
+    "tools": [
+      {
+        "id": "mitmproxy",
+        "name": "mitmproxy",
+        "description": "可编程 HTTPS 中间人代理。",
+        "tool_type": "custom"
+      },
+      {
+        "id": "burpsuite",
+        "name": "Burp Suite",
+        "description": "Web/移动流量拦截与测试平台。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "dynamic-frida",
+        "description": "通常用 Frida 脚本绕过",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "networking",
+        "description": "需理解客户端 TLS 校验实现",
+        "strength": "strong"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "networking",
+        "description": "对抗应用的证书校验防护",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "protocol-analysis",
+    "name": "协议与加密分析",
+    "description": "抓包后还原私有协议、定位加解密与签名算法,常需 Hook 关键函数取明文。",
+    "category": "re-protocol",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "protocol-recovery",
+      "crypto-analysis"
+    ],
+    "tools": [
+      {
+        "id": "wireshark",
+        "name": "Wireshark",
+        "description": "网络协议抓包与分析。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "bypass-ssl-pinning",
+        "description": "先抓到明文流量",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "native-jni",
+        "description": "加密算法常在 native 层",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dynamic-frida",
+        "description": "Hook 加解密函数取明文",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "anti-re",
+    "name": "反逆向对抗",
+    "description": "反调试、反 Frida、root/模拟器检测、完整性与签名校验,以及对应的对抗思路。",
+    "category": "re-antire",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "anti-debug",
+      "anti-frida",
+      "root-detection"
+    ],
+    "concepts": [
+      {
+        "id": "integrity-check-concept",
+        "name": "完整性校验",
+        "description": "校验签名/DEX 哈希以发现二次打包与篡改。",
+        "domain": "security"
+      }
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "app-hardening",
+        "description": "加固的运行时对抗部分",
+        "strength": "strong"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "dynamic-frida",
+        "description": "反 Frida 直接对抗动态插桩",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "integrity-check",
+    "name": "完整性与签名校验",
+    "description": "应用侧校验 APK 签名、DEX/SO 哈希,检测重打包;逆向需定位并绕过。",
+    "category": "android-security",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "signature-check",
+      "tamper-detection"
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "app-hardening",
+        "description": "加固的完整性防护维度",
+        "strength": "medium"
+      },
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "基于签名与 APK 结构",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "adb-tooling",
+    "name": "ADB 与设备调试",
+    "description": "adb 安装/抓日志/端口转发/抓取文件,是开发与逆向共用的基础工具链。",
+    "category": "android-build",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "adb",
+      "logcat",
+      "device-debug"
+    ],
+    "tools": [
+      {
+        "id": "adb",
+        "name": "adb",
+        "description": "Android Debug Bridge 设备调试工具。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "COMPLEMENTS",
+        "target": "dynamic-frida",
+        "description": "推送 frida-server、转发端口",
+        "strength": "medium"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "static-analysis-jadx",
+        "description": "拉取目标 APK 与运行日志",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "binder-internals",
+    "name": "Binder 驱动与 AIDL 深入",
+    "description": "深入 Binder:驱动、ServiceManager、Proxy/Stub、事务与 oneway,是理解系统服务与跨进程攻击面的核心。",
+    "category": "android-internals",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "binder",
+      "ipc",
+      "aidl"
+    ],
+    "concepts": [
+      {
+        "id": "binder-driver",
+        "name": "Binder 驱动",
+        "description": "内核 /dev/binder,通过 ioctl 完成跨进程事务与内存映射。",
+        "domain": "android"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "建立在进程与 IPC 模型之上",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "service-broadcast",
+        "description": "组件通信底层即 Binder",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "zygote-process",
+    "name": "Zygote 与应用进程孵化",
+    "description": "Zygote fork 出应用进程并共享预加载类;理解它有助于早期 Hook、进程注入与 spawn 时机选择。",
+    "category": "android-internals",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "zygote",
+      "fork",
+      "process-spawn"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "属于应用启动流程",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dynamic-frida",
+        "description": "spawn 模式需理解孵化时机",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "art-internals",
+    "name": "ART 内部:OAT/DEX 加载与解释器",
+    "description": "ART 如何加载 DEX/OAT、ClassLinker、解释器与 JIT;脱壳的主动调用与内存 dump 都依赖这些内部机制。",
+    "category": "android-internals",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "art",
+      "oat",
+      "classloader"
+    ],
+    "concepts": [
+      {
+        "id": "classloader",
+        "name": "ClassLoader",
+        "description": "PathClassLoader/DexClassLoader 负责加载 DEX,壳常自定义加载器。",
+        "domain": "reverse-engineering"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "ART 是运行时基础",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "smali-bytecode",
+        "description": "字节码由 ART 执行",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "selinux-sandbox",
+    "name": "SELinux 与应用沙箱",
+    "description": "SELinux 强制访问控制、domain/context、以及它对 Root、frida-server、文件访问的影响。",
+    "category": "android-internals",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "selinux",
+      "mac",
+      "sandbox"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "沙箱是隔离基础",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "permission-model",
+    "name": "权限模型与运行时权限",
+    "description": "普通/危险/签名权限、运行时授权、权限提升与自定义权限的攻击面。",
+    "category": "android-security",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "permissions",
+      "runtime-permission",
+      "privilege"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-manifest",
+        "description": "权限在清单声明",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "app-signing",
+    "name": "APK 签名机制 v1/v2/v3/v4",
+    "description": "JAR 签名、APK Signature Scheme v2/v3/v4、签名块结构与校验;是重签名与完整性校验对抗的基础。",
+    "category": "android-build",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "signing",
+      "v2-signature",
+      "apk-integrity"
+    ],
+    "concepts": [
+      {
+        "id": "apk-signature-scheme",
+        "name": "APK 签名方案",
+        "description": "v1 基于 JAR、v2/v3 基于 APK Signing Block 全文件校验。",
+        "domain": "security"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "签名附于 APK 结构",
+        "strength": "medium"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "integrity-check",
+        "description": "签名是完整性校验的依据",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "deeplink-intent",
+    "name": "DeepLink 与 Intent 攻击面",
+    "description": "隐式 Intent、DeepLink/AppLink、组件劫持与 Intent 重定向等常见移动端漏洞面。",
+    "category": "android-security",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "deeplink",
+      "intent-redirect",
+      "component-hijack"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-manifest",
+        "description": "intent-filter 在清单声明",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "activity-lifecycle",
+        "description": "入口组件相关",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "webview-security",
+    "name": "WebView 与 JS Bridge 安全",
+    "description": "addJavascriptInterface、file:// 访问、混合内容与 JS Bridge 逆向,常是协议与鉴权的突破口。",
+    "category": "android-security",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "webview",
+      "js-bridge",
+      "hybrid-app"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "ui-view-compose",
+        "description": "WebView 属 UI 体系",
+        "strength": "medium"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "deeplink-intent",
+        "description": "同为客户端攻击面",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "keystore-crypto",
+    "name": "Android Keystore 与硬件密钥",
+    "description": "AndroidKeyStore、TEE/StrongBox、密钥不出安全环境对密钥提取的影响与绕过思路。",
+    "category": "android-security",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "keystore",
+      "tee",
+      "hardware-key"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "android-fundamentals",
+        "description": "系统密钥服务",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "re-environment",
+    "name": "逆向环境搭建:Root/Magisk/frida-server",
+    "description": "搭建可控逆向环境:Root 设备、Magisk、部署匹配架构的 frida-server、证书与代理配置。",
+    "category": "re-tooling",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "environment",
+      "frida-server",
+      "setup"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "adb-tooling",
+        "description": "依赖 adb 部署与调试",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dynamic-frida",
+        "description": "Frida 分析的前置环境",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "rooting-magisk",
+    "name": "Root 与 Magisk 深入",
+    "description": "systemless root、Zygisk、DenyList、模块化;既是逆向能力也是 Root 检测对抗的战场。",
+    "category": "re-tooling",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "root",
+      "magisk",
+      "zygisk"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "re-environment",
+        "description": "环境搭建的一部分",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dynamic-xposed",
+        "description": "LSPosed 依赖 Magisk/Zygisk",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "control-flow-analysis",
+    "name": "控制流与数据流分析",
+    "description": "构建 CFG、追踪数据流与污点,定位关键分支与算法,是反混淆与漏洞挖掘的基础方法。",
+    "category": "re-static",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "cfg",
+      "dataflow",
+      "taint"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "static-analysis-jadx",
+        "description": "在反编译结果上分析",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "string-constant-extraction",
+    "name": "字符串与常量提取",
+    "description": "提取明文字符串、URL、密钥常量与调试信息,快速定位加密/网络/日志相关代码。",
+    "category": "re-static",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "strings",
+      "constants",
+      "triage"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "static-analysis-jadx",
+        "description": "从反编译产物提取",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "crypto-algorithm-id",
+        "description": "常量是算法指纹",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "cross-reference-analysis",
+    "name": "交叉引用与调用图",
+    "description": "利用 xref 与调用图从敏感 API 反向追溯调用者,快速缩小分析范围。",
+    "category": "re-static",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "xref",
+      "callgraph",
+      "navigation"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "static-analysis-jadx",
+        "description": "基于反编译索引",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "control-flow-analysis",
+        "description": "调用图配合控制流",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "resource-arsc-analysis",
+    "name": "资源与 resources.arsc 分析",
+    "description": "解析 resources.arsc、资源混淆(AndResGuard)、string/xml 资源定位与还原。",
+    "category": "re-static",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "resources",
+      "arsc",
+      "resguard"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "static-analysis-jadx",
+        "description": "apktool 还原资源",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "dex-format-deep",
+    "name": "DEX 文件格式深入",
+    "description": "header、string_ids/type_ids/method_ids、map_list 与校验和;是脱壳修复与 DEX 操作的底层知识。",
+    "category": "re-bytecode",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "dex-format",
+      "dex-repair",
+      "binary"
+    ],
+    "concepts": [
+      {
+        "id": "dex-header",
+        "name": "DEX Header",
+        "description": "含 magic、checksum、signature 与各区偏移,dump 后需修复。",
+        "domain": "reverse-engineering"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "smali-bytecode",
+        "description": "字节码承载于 DEX",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "multidex-dynamic-loading",
+    "name": "MultiDex 与动态加载 DEX",
+    "description": "MultiDex 分包、DexClassLoader 动态加载、插件化框架;脱壳常需处理运行时加载的 DEX。",
+    "category": "re-bytecode",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "multidex",
+      "dynamic-dex",
+      "plugin"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "dex-format-deep",
+        "description": "需理解 DEX 结构",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "art-internals",
+        "description": "加载由 ClassLoader 完成",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "identifier-obfuscation",
+    "name": "标识符混淆与还原",
+    "description": "类/方法/字段重命名、无意义命名与映射表(mapping),以及借助签名与调用关系恢复语义。",
+    "category": "re-obfuscation",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "renaming",
+      "mapping",
+      "deobfuscate"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "static-analysis-jadx",
+        "description": "在反编译结果上识别",
+        "strength": "strong"
+      },
+      {
+        "type": "EXTENDS",
+        "target": "app-hardening",
+        "description": "混淆是加固的一环",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "string-encryption-recovery",
+    "name": "字符串加密与解密还原",
+    "description": "识别字符串解密例程,静态模拟或动态 Hook 解密函数批量还原明文。",
+    "category": "re-obfuscation",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "string-decrypt",
+      "runtime-recovery"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "identifier-obfuscation",
+        "description": "同属混淆还原",
+        "strength": "medium"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dynamic-frida",
+        "description": "Hook 解密函数取明文",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "string-constant-extraction",
+        "description": "还原后再提取",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "control-flow-flattening",
+    "name": "控制流平坦化与反混淆",
+    "description": "识别 dispatcher/状态机式平坦化控制流,通过符号执行或模式匹配恢复原始逻辑。",
+    "category": "re-obfuscation",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "cff",
+      "flattening",
+      "deflatten"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "control-flow-analysis",
+        "description": "需先能分析控制流",
+        "strength": "strong"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "static-analysis-jadx",
+        "description": "平坦化直接对抗静态阅读",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "dex-vmp",
+    "name": "DEX 虚拟化保护 (VMP)",
+    "description": "将字节码翻译为自定义 VM 指令并由解释器执行;分析需还原 handler 与指令语义。",
+    "category": "re-obfuscation",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "vmp",
+      "custom-vm",
+      "devirtualize"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "dex-format-deep",
+        "description": "需理解原始字节码",
+        "strength": "strong"
+      },
+      {
+        "type": "EXTENDS",
+        "target": "control-flow-flattening",
+        "description": "更强的代码保护形态",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "packing-principles",
+    "name": "加固原理:DEX 加密/抽取/动态加载",
+    "description": "整体壳、函数抽取壳、DEX 加密与运行时释放的通用原理,决定脱壳策略。",
+    "category": "re-packing",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "packing",
+      "dex-encryption",
+      "protection"
+    ],
+    "concepts": [
+      {
+        "id": "shell-vendor",
+        "name": "商业壳",
+        "description": "如梆梆/爱加密/360/腾讯乐固,各有不同释放与保护策略。",
+        "domain": "security"
+      }
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "app-hardening",
+        "description": "加固的壳保护维度",
+        "strength": "strong"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "unpacking",
+        "description": "加壳与脱壳是攻防两端",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "dex-extraction-shell",
+    "name": "函数抽取型壳分析",
+    "description": "方法体被抽取、运行时按需回填(nop2dex);需在 JIT/解释器触发处 dump 真实指令。",
+    "category": "re-packing",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "extraction-shell",
+      "method-restore"
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "packing-principles",
+        "description": "抽取壳是加固的一种",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "art-internals",
+        "description": "回填发生在 ART 内部",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "vmp-shell",
+    "name": "VMP 加固壳分析",
+    "description": "厂商 VMP 壳将关键方法虚拟化;结合脱壳与 devirtualize 还原逻辑。",
+    "category": "re-packing",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "vmp-shell",
+      "advanced-packing"
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "packing-principles",
+        "description": "最强的加固形态之一",
+        "strength": "medium"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dex-vmp",
+        "description": "共享虚拟化分析方法",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "memory-dump-dex",
+    "name": "内存 DUMP DEX 脱壳",
+    "description": "在 DEX 解密加载后从内存 dump,处理整体壳最通用的手段。",
+    "category": "re-unpacking",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "memory-dump",
+      "dex-dump"
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "unpacking",
+        "description": "脱壳的具体手段",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "art-internals",
+        "description": "定位加载点需懂 ART",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "frida-dexdump",
+    "name": "FRIDA-DEXDump 自动脱壳",
+    "description": "用 FRIDA-DEXDump 扫描内存中的 dex magic 批量导出,适合快速处理常见壳。",
+    "category": "re-unpacking",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "auto-unpack",
+      "frida-dexdump"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "memory-dump-dex",
+        "description": "自动化内存 dump",
+        "strength": "strong"
+      },
+      {
+        "type": "DEPENDS_ON",
+        "target": "dynamic-frida",
+        "description": "基于 Frida 实现",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "invoke-based-unpack",
+    "name": "主动调用脱壳",
+    "description": "对抽取壳,主动调用类方法触发回填,再 dump 出完整方法体。",
+    "category": "re-unpacking",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "active-call",
+      "unpack-extraction"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "memory-dump-dex",
+        "description": "在 dump 基础上主动触发",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dex-extraction-shell",
+        "description": "针对抽取壳的对策",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "dex-fixup",
+    "name": "脱壳后 DEX 修复与重组",
+    "description": "修复 dump 出的 DEX header/校验和、合并 MultiDex,还原为可被 jadx 分析的产物。",
+    "category": "re-unpacking",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "dex-repair",
+      "reassemble"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "memory-dump-dex",
+        "description": "修复 dump 产物",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dex-format-deep",
+        "description": "修复依赖格式知识",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "static-analysis-jadx",
+        "description": "修复后回到静态分析",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "frida-scripting",
+    "name": "Frida 脚本进阶",
+    "description": "Java.perform、Interceptor、Memory/NativePointer、RPC 与 stalker,构建可复用的 Hook 工具。",
+    "category": "re-dynamic",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "frida-api",
+      "interceptor",
+      "rpc"
+    ],
+    "tools": [
+      {
+        "id": "frida",
+        "name": "Frida",
+        "description": "动态插桩框架,支持 Java/Native Hook。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "dynamic-frida",
+        "description": "Frida 的深入应用",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "native-hook",
+        "description": "Java 与 native Hook 结合",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "native-hook",
+    "name": "Native Hook:inline / PLT / GOT",
+    "description": "在 native 层做 inline hook、PLT/GOT 重定向(如 Dobby/xHook),Hook JNI 与 libc 关键函数。",
+    "category": "re-native",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "inline-hook",
+      "plt-got",
+      "dobby"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "native-jni",
+        "description": "需懂 native 与 ELF",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "frida-scripting",
+        "description": "配合 Frida native 能力",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "il2cpp-analysis",
+    "name": "Unity IL2CPP 逆向",
+    "description": "解析 global-metadata.dat 与 il2cpp.so,借助 Il2CppDumper 还原符号并 Hook C# 逻辑。",
+    "category": "re-native",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "il2cpp",
+      "unity",
+      "metadata"
+    ],
+    "tools": [
+      {
+        "id": "il2cppdumper",
+        "name": "Il2CppDumper",
+        "description": "还原 IL2CPP 符号与结构。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "native-jni",
+        "description": "IL2CPP 编译为 native",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "frida-scripting",
+        "description": "Hook 还原后的方法",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "flutter-analysis",
+    "name": "Flutter 应用逆向",
+    "description": "分析 libapp.so 的 Dart AOT、快照结构与 reFlutter 等工具,处理 Flutter 的独立 TLS 栈。",
+    "category": "re-native",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "flutter",
+      "dart-aot",
+      "reflutter"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "native-jni",
+        "description": "Flutter 逻辑在 native",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "traffic-capture",
+        "description": "Flutter 需单独代理配置",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "unicorn-unidbg",
+    "name": "unidbg / Unicorn 模拟执行",
+    "description": "在 JVM/Unicorn 中模拟执行 native 函数,黑盒调用 so 中的加密/签名算法,免真机。",
+    "category": "re-emulation",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "unidbg",
+      "unicorn",
+      "emulate-so"
+    ],
+    "tools": [
+      {
+        "id": "unidbg",
+        "name": "unidbg",
+        "description": "在 JVM 中模拟执行 Android native 函数。",
+        "tool_type": "custom"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "native-jni",
+        "description": "需理解 JNI 与 so",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "signature-algorithm-re",
+        "description": "模拟调用 sign 算法",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "qiling-emulation",
+    "name": "Qiling 全流程模拟",
+    "description": "用 Qiling 做更完整的系统调用模拟与自动化,处理复杂 native 逻辑。",
+    "category": "re-emulation",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "qiling",
+      "full-emulation"
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "unicorn-unidbg",
+        "description": "更完整的模拟方案",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "crypto-algorithm-id",
+    "name": "加密算法识别",
+    "description": "从常量表、S-box、魔数与 API 调用识别 AES/DES/RSA/MD5/SHA 及其魔改变种。",
+    "category": "re-crypto",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "crypto-id",
+      "sbox",
+      "magic-const"
+    ],
+    "concepts": [
+      {
+        "id": "crypto-primitive",
+        "name": "密码学原语",
+        "description": "对称/非对称/哈希/MAC,逆向中需先识别再定位密钥。",
+        "domain": "security"
+      }
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "static-analysis-jadx",
+        "description": "从代码识别算法",
+        "strength": "medium"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "protocol-analysis",
+        "description": "协议还原离不开算法识别",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "whitebox-crypto",
+    "name": "白盒密码分析",
+    "description": "识别白盒 AES/DES 查表实现,理解其抗提取密钥设计与 DFA/BGE 等攻击思路。",
+    "category": "re-crypto",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "whitebox",
+      "table-based",
+      "dfa"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "crypto-algorithm-id",
+        "description": "先识别算法形态",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "native-jni",
+        "description": "白盒常在 native 实现",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "key-extraction",
+    "name": "密钥定位与提取",
+    "description": "静态/动态定位密钥、IV 与盐;Hook 加解密入口在运行时截获真实密钥。",
+    "category": "re-crypto",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "key-locate",
+      "secret-extract"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "dynamic-frida",
+        "description": "运行时截获密钥",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "crypto-algorithm-id",
+        "description": "定位需结合算法",
+        "strength": "strong"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "keystore-crypto",
+        "description": "对抗硬件密钥保护",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "anti-debug-bypass",
+    "name": "反调试检测与绕过",
+    "description": "ptrace 自附加、TracerPid、时间差、断点检测等反调试手段及其绕过。",
+    "category": "re-antire",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "anti-debug",
+      "ptrace",
+      "bypass"
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "anti-re",
+        "description": "反调试是反逆向的一维",
+        "strength": "strong"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "dynamic-frida",
+        "description": "反调试对抗动态分析",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "root-detection-bypass",
+    "name": "Root / 模拟器检测绕过",
+    "description": "检测 su/Magisk/属性/文件特征与模拟器指纹,以及 Zygisk DenyList、Shamiko 等绕过方案。",
+    "category": "re-antire",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "root-detection",
+      "emulator-detection",
+      "bypass"
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "anti-re",
+        "description": "环境检测是反逆向的一维",
+        "strength": "strong"
+      },
+      {
+        "type": "DEPENDS_ON",
+        "target": "rooting-magisk",
+        "description": "绕过依赖 Magisk 生态",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "frida-detection-bypass",
+    "name": "Frida 检测与绕过",
+    "description": "端口/线程名/maps 中 frida 特征、D-Bus 探测等检测手段,及重命名/无端口注入等绕过。",
+    "category": "re-antire",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "frida-detection",
+      "anti-instrumentation",
+      "bypass"
+    ],
+    "relations": [
+      {
+        "type": "EXTENDS",
+        "target": "anti-re",
+        "description": "反插桩是反逆向的一维",
+        "strength": "strong"
+      },
+      {
+        "type": "CONFLICTS_WITH",
+        "target": "dynamic-frida",
+        "description": "直接针对 Frida",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "frida-scripting",
+        "description": "用脚本对抗检测",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "traffic-capture",
+    "name": "流量抓包与代理配置",
+    "description": "配置系统/应用代理、透明代理、处理 NetworkSecurityConfig 与自定义 TLS,稳定抓取流量。",
+    "category": "re-protocol",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "proxy",
+      "capture",
+      "mitm"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "bypass-ssl-pinning",
+        "description": "先绕过锁定再抓明文",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "adb-tooling",
+        "description": "端口转发与证书安装",
+        "strength": "medium"
+      }
+    ]
+  },
+  {
+    "id": "protobuf-analysis",
+    "name": "Protobuf / gRPC 协议还原",
+    "description": "识别 protobuf 序列化、无 proto 时的字段推断与 gRPC over HTTP/2 还原。",
+    "category": "re-protocol",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "protobuf",
+      "grpc",
+      "serialization"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "protocol-analysis",
+        "description": "在协议还原基础上",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "signature-algorithm-re",
+    "name": "请求签名 (sign) 算法还原",
+    "description": "还原接口防篡改的 sign/token 生成:定位参数拼接与加密,静态复现或 unidbg 模拟调用。",
+    "category": "re-protocol",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "sign-algorithm",
+      "anti-tamper-api",
+      "replay"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "protocol-analysis",
+        "description": "针对协议中的签名字段",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "crypto-algorithm-id",
+        "description": "签名多为哈希/HMAC 组合",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "native-jni",
+        "description": "sign 常下沉到 native",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "batch-automation",
+    "name": "批量自动化分析",
+    "description": "以脚本串联反编译、特征扫描与 Frida,规模化处理样本或多版本 APK。",
+    "category": "re-automation",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "automation",
+      "batch",
+      "pipeline"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "static-analysis-jadx",
+        "description": "自动化静态分析",
+        "strength": "medium"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "frida-scripting",
+        "description": "自动化动态分析",
+        "strength": "strong"
+      }
+    ]
+  },
+  {
+    "id": "malware-triage",
+    "name": "Android 恶意软件分析",
+    "description": "识别恶意行为:短信/扣费、远控、窃密、动态加载 payload;结合静动态快速定性。",
+    "category": "re-malware",
+    "version": "1.0.0",
+    "author": "android-skills-graph",
+    "capabilities": [
+      "malware",
+      "triage",
+      "behavior"
+    ],
+    "relations": [
+      {
+        "type": "DEPENDS_ON",
+        "target": "static-analysis-jadx",
+        "description": "静态定位可疑代码",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "dynamic-frida",
+        "description": "动态确认恶意行为",
+        "strength": "strong"
+      },
+      {
+        "type": "COMPLEMENTS",
+        "target": "multidex-dynamic-loading",
+        "description": "恶意常动态加载 payload",
+        "strength": "medium"
+      }
+    ]
+  }
+]

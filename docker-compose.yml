@@ -1,45 +1,27 @@
 services:
-  neo4j:
-    image: neo4j:5-community
-    restart: unless-stopped
-    ports:
-      - '7474:7474'
-      - '7687:7687'
-    environment:
-      NEO4J_AUTH: neo4j/skillsgraph123
-      NEO4J_PLUGINS: '["apoc"]'
-    volumes:
-      - neo4j-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "cypher-shell -u neo4j -p skillsgraph123 'RETURN 1'"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    deploy:
-      resources:
-        limits:
-          memory: 2G
-
   backend:
     build: .
     restart: unless-stopped
     ports:
       - '43230:43230'
     environment:
-      NEO4J_URI: bolt://neo4j:7687
+      # Neo4j runs as a DEDICATED instance in the Kubernetes `skillsgraph` namespace — physically
+      # isolated from the shared `database`-namespace instance other projects reuse. Connect via the
+      # hostname NodePort on local-server-001 (its kube-proxy syncs with the apiserver, unlike
+      # local-server-002's). NodePort binds on all nodes, so .001:30788 routes to the dedicated pod.
+      NEO4J_URI: bolt://local-server-001:30788
       NEO4J_USER: neo4j
-      NEO4J_PASSWORD: skillsgraph123
-      MYSQL_URI: jdbc:mysql://local-server-002:30306/skillsgraph?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      MYSQL_USER: root
-      MYSQL_PASSWORD: nopasswd
+      NEO4J_PASSWORD: e57456d03b1197695493d566002bdc56
+      PGSQL_URI: jdbc:postgresql://local-server-001:30432/skillsgraph
+      PGSQL_USER: root
+      PGSQL_PASSWORD: nopasswd
       REDIS_HOST: local-server-002
       REDIS_PORT: 30379
+      APP_SEED_ENABLED: "true"
+      SKILLSGRAPH_DEFAULT_PROJECT_ID: android-knowledge-graph
       SKILLSGRAPH_UPLOAD_DIR: /app/uploads
     volumes:
       - uploads:/app/uploads
-    depends_on:
-      neo4j:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:43230/api/v1/graph/health || exit 1"]
       interval: 15s
@@ -64,5 +46,4 @@ services:
           memory: 256M
 
 volumes:
-  neo4j-data:
   uploads:

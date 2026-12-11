@@ -15,7 +15,7 @@ vi.mock('@ant-design/icons', () => {
     NodeIndexOutlined: createIcon('NodeIndexOutlined'),
     CloudUploadOutlined: createIcon('CloudUploadOutlined'),
     DownloadOutlined: createIcon('DownloadOutlined'),
-    ShieldOutlined: createIcon('ShieldOutlined'),
+    SafetyOutlined: createIcon('SafetyOutlined'),
     SafetyOutlined: createIcon('SafetyOutlined'),
     RocketOutlined: createIcon('RocketOutlined'),
     AppstoreOutlined: createIcon('AppstoreOutlined'),

@@ -1,5 +1,6 @@
 package com.skillsgraph.importer;
 
+import com.codegraph.model.CrossKbLink;
 import com.codegraph.model.SkillGraph;
 import com.codegraph.model.edges.SkillRelationEdge;
 import com.codegraph.model.nodes.CategoryNode;
@@ -115,6 +116,45 @@ class SkillImporterTest {
             .orElseThrow();
         assertEquals("Skill:skill:git-commit-smart", dependsEdge.getTargetId());
         assertEquals("0.8", dependsEdge.getStrength());
+    }
+
+    @Test
+    void shouldRouteCrossProjectRelationToCrossKbLinkNotEdge() throws IOException {
+        // Two relations on one skill: a same-KB DEPENDS_ON and a cross-KB COMPLEMENTS that names
+        // another project via target_project. Only the latter must become a cross-KB declaration.
+        String json = """
+            [{
+              "id": "unpacking",
+              "name": "Unpacking",
+              "description": "APK unpacking",
+              "category": "reverse-engineering",
+              "relations": [
+                {"type": "DEPENDS_ON", "target": "frida", "description": "same-kb"},
+                {"type": "COMPLEMENTS", "target": "android-fundamentals",
+                 "target_project": "android-dev", "description": "cross-kb"}
+              ]
+            }]
+            """;
+        File tempFile = File.createTempFile("crosskb-skill", ".json");
+        tempFile.deleteOnExit();
+        java.nio.file.Files.writeString(tempFile.toPath(), json);
+
+        SkillGraph graph = importer.importFromFile(tempFile, "re-kb");
+
+        // the cross-project relation is NOT emitted as an in-graph edge
+        assertTrue(graph.edges().stream().noneMatch(e -> e.getType().equals("COMPLEMENTS")),
+            "cross-KB relation must not become a normal edge");
+        // it IS captured as a cross-KB link declaration with resolved namespaced ids
+        assertEquals(1, graph.crossKbLinks().size());
+        CrossKbLink link = graph.crossKbLinks().get(0);
+        assertEquals("Skill:skill:unpacking", link.sourceId());
+        assertEquals("android-dev", link.targetProjectId());
+        assertEquals("Skill:skill:android-fundamentals", link.targetId());
+        assertEquals("COMPLEMENTS", link.type());
+        // the same-KB relation still becomes an ordinary edge
+        assertTrue(graph.edges().stream().anyMatch(e ->
+                e.getType().equals("DEPENDS_ON") && e.getTargetId().equals("Skill:skill:frida")),
+            "same-KB relation must remain an in-graph edge");
     }
 
     @Test

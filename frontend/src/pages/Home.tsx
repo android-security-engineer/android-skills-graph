@@ -46,38 +46,38 @@ const Home: React.FC = () => {
   const features = [
     {
       icon: <ApartmentOutlined style={{ fontSize: 28, color: '#2563eb' }} />,
-      title: 'Call Graph',
-      desc: 'Interactive code relationship visualization with call chains and dependency mapping',
-      tag: 'Explorer',
+      title: 'Skill Map',
+      desc: 'Interactive directed graph of skills with dependencies, conflicts, and complements',
+      tag: 'Map',
     },
     {
       icon: <SafetyCertificateOutlined style={{ fontSize: 28, color: '#ef4444' }} />,
       title: 'Security Analysis',
-      desc: 'Detect crypto weaknesses, data leaks, and permission risks in bytecode',
+      desc: 'Assess risk levels, blast radius, and sensitive skill relationships',
       tag: 'Analysis',
     },
     {
       icon: <RocketOutlined style={{ fontSize: 28, color: '#3b82f6' }} />,
       title: 'Entry Points',
-      desc: 'Identify app components, intent filters, and exposed interfaces',
+      desc: 'Identify starting skills and learning entry points across the map',
       tag: 'Analysis',
     },
     {
       icon: <SearchOutlined style={{ fontSize: 28, color: '#10b981' }} />,
-      title: 'String & Pattern Search',
-      desc: 'Search strings, URLs, and detect known vulnerability patterns across the codebase',
+      title: 'Skill Search',
+      desc: 'Search skills, tools, and concepts across the knowledge base',
       tag: 'Explorer',
     },
     {
       icon: <SwapRightOutlined style={{ fontSize: 28, color: '#8b5cf6' }} />,
-      title: 'Chain Tracing',
-      desc: 'Trace execution paths, data flows, and cross-layer JNI bridges',
+      title: 'Dependency Tracing',
+      desc: 'Trace dependency paths, blast radius, and cross-skill impact',
       tag: 'Analysis',
     },
     {
       icon: <BugOutlined style={{ fontSize: 28, color: '#f59e0b' }} />,
-      title: 'Framework Detection',
-      desc: 'Identify third-party SDKs, libraries, and anti-analysis protections',
+      title: 'Conflict Detection',
+      desc: 'Find conflicting skills and incompatible combinations',
       tag: 'Analysis',
     },
   ];
@@ -90,21 +90,21 @@ const Home: React.FC = () => {
           <CodeOutlined style={{ fontSize: 48, color: '#2563eb' }} />
         </div>
         <Title level={1} style={{ margin: 0, marginBottom: 12, color: '#0f172a', fontSize: 42, fontWeight: 800, lineHeight: 1.2 }}>
-          Code Graph
+          Skills Graph
         </Title>
         <Paragraph style={{ fontSize: 18, color: '#64748b', maxWidth: 560, margin: '0 auto 32px', lineHeight: 1.6 }}>
-          APK reverse engineering knowledge graph.
-          Parse, analyze, and explore code relationships at scale.
+          Android & reverse-engineering skill knowledge map.
+          Explore skills, dependencies, and relationships as an interactive directed graph.
         </Paragraph>
         <Space size={16}>
           <Button
             type="primary"
             size="large"
             icon={<CloudUploadOutlined />}
-            onClick={() => navigate('/projects/new/upload')}
+            onClick={() => navigate('/projects')}
             style={{ height: 48, paddingInline: 32, borderRadius: 6, fontSize: 15, fontWeight: 600 }}
           >
-            Upload APK
+            Browse Knowledge Bases
           </Button>
           <Button
             size="large"
@@ -182,16 +182,16 @@ const Home: React.FC = () => {
         <Row gutter={16} align="middle">
           <Col span={7} style={{ textAlign: 'center' }}>
             <CloudUploadOutlined style={{ fontSize: 32, color: '#2563eb', marginBottom: 8 }} />
-            <div><Text strong style={{ color: '#1e293b' }}>1. Upload APK</Text></div>
-            <div><Text type="secondary" style={{ fontSize: 12 }}>Drop APK or DEX file</Text></div>
+            <div><Text strong style={{ color: '#1e293b' }}>1. Import Skills</Text></div>
+            <div><Text type="secondary" style={{ fontSize: 12 }}>Upload a JSON/YAML skill file</Text></div>
           </Col>
           <Col span={1} style={{ textAlign: 'center' }}>
             <RightOutlined style={{ color: '#cbd5e1' }} />
           </Col>
           <Col span={7} style={{ textAlign: 'center' }}>
             <DatabaseOutlined style={{ fontSize: 32, color: '#8b5cf6', marginBottom: 8 }} />
-            <div><Text strong style={{ color: '#1e293b' }}>2. Auto Parse</Text></div>
-            <div><Text type="secondary" style={{ fontSize: 12 }}>Build code knowledge graph</Text></div>
+            <div><Text strong style={{ color: '#1e293b' }}>2. Auto Wire</Text></div>
+            <div><Text type="secondary" style={{ fontSize: 12 }}>Build typed skill relations</Text></div>
           </Col>
           <Col span={1} style={{ textAlign: 'center' }}>
             <RightOutlined style={{ color: '#cbd5e1' }} />
@@ -209,16 +209,16 @@ const Home: React.FC = () => {
         <div style={{ textAlign: 'center', padding: '20px 0 40px' }}>
           <Divider />
           <Title level={5} style={{ color: '#64748b', fontWeight: 400 }}>
-            No projects yet — upload an APK to get started
+            No knowledge bases yet — create a project to get started
           </Title>
           <Button
             type="primary"
             size="large"
             icon={<CloudUploadOutlined />}
-            onClick={() => navigate('/projects/new/upload')}
+            onClick={() => navigate('/projects')}
             style={{ marginTop: 12, height: 44, paddingInline: 28, borderRadius: 6 }}
           >
-            Upload Your First APK
+            Browse Projects
           </Button>
         </div>
       )}
@@ -230,8 +230,8 @@ const Home: React.FC = () => {
             <Button size="large" onClick={() => navigate('/projects')}>
               View {status.projectCount} Project{status.projectCount > 1 ? 's' : ''}
             </Button>
-            <Button size="large" type="primary" icon={<CloudUploadOutlined />} onClick={() => navigate('/projects/new/upload')}>
-              Upload New APK
+            <Button size="large" type="primary" icon={<CloudUploadOutlined />} onClick={() => navigate('/projects')}>
+              Browse Projects
             </Button>
           </Space>
         </div>
@@ -240,7 +240,7 @@ const Home: React.FC = () => {
       {/* Footer */}
       <div style={{ textAlign: 'center', padding: '24px 0', borderTop: '1px solid #f1f5f9' }}>
         <Text type="secondary" style={{ fontSize: 12 }}>
-          Code Graph — Powered by Neo4j, Spring Boot, React
+          Skills Graph — Powered by Neo4j, Spring Boot, React
         </Text>
       </div>
     </div>

@@ -1,6 +1,7 @@
 package com.skillsgraph.importer;
 
 import com.codegraph.model.BaseNode;
+import com.codegraph.model.CrossKbLink;
 import com.codegraph.model.edges.BaseEdge;
 import com.codegraph.model.SkillGraph;
 import com.codegraph.model.edges.SkillRelationEdge;
@@ -41,6 +42,7 @@ public class SkillImporter {
     private SkillGraph buildGraph(List<SkillDefinition> definitions, String projectName) {
         List<BaseNode> nodes = new ArrayList<>();
         List<BaseEdge> edges = new ArrayList<>();
+        List<CrossKbLink> crossKbLinks = new ArrayList<>();
         Map<String, String> categoryCache = new LinkedHashMap<>();
 
         for (SkillDefinition def : definitions) {
@@ -103,13 +105,28 @@ public class SkillImporter {
                     String targetId = rel.target().contains(":")
                         ? rel.target()
                         : "Skill:skill:" + rel.target();
-                    edges.add(new SkillRelationEdge(
-                        rel.type(),
-                        skillNode.getId(),
-                        targetId,
-                        rel.description(),
-                        rel.strength()
-                    ));
+                    String targetProject = rel.targetProject();
+                    boolean crossKb = targetProject != null && !targetProject.isBlank()
+                        && !targetProject.equals(projectName);
+                    if (crossKb) {
+                        // Target lives in another knowledge base — declare a cross-KB link instead
+                        // of an in-graph edge; it is materialised after import (both ends must exist).
+                        crossKbLinks.add(new CrossKbLink(
+                            skillNode.getId(),
+                            targetProject,
+                            targetId,
+                            rel.type(),
+                            rel.description()
+                        ));
+                    } else {
+                        edges.add(new SkillRelationEdge(
+                            rel.type(),
+                            skillNode.getId(),
+                            targetId,
+                            rel.description(),
+                            rel.strength()
+                        ));
+                    }
                 }
             }
 
@@ -142,7 +159,7 @@ public class SkillImporter {
             }
         }
 
-        return new SkillGraph(projectName, nodes, edges,
+        return new SkillGraph(projectName, nodes, edges, crossKbLinks,
             java.time.Instant.now().toString());
     }
 }

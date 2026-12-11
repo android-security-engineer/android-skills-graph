@@ -21,8 +21,8 @@ vi.mock('@ant-design/icons', () => {
 // Mock the API module
 vi.mock('../../services/api', () => ({
   listProjects: vi.fn(() => Promise.resolve([
-    { id: 'p1', name: 'Project One', apkName: 'a.apk', createdAt: '2025-01-01', nodeCount: 100, edgeCount: 200 },
-    { id: 'p2', name: 'Project Two', apkName: 'b.apk', createdAt: '2025-01-02', nodeCount: 150, edgeCount: 300 },
+    { id: 'p1', name: 'Project One', description: 'first kb', createdAt: '2025-01-01', nodeCount: 100, edgeCount: 200 },
+    { id: 'p2', name: 'Project Two', description: 'second kb', createdAt: '2025-01-02', nodeCount: 150, edgeCount: 300 },
   ])),
   getCrossProjectDiff: vi.fn(() => Promise.resolve({
     projectA: 'p1',

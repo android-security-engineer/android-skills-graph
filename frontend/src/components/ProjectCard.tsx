@@ -1,11 +1,9 @@
 import React from 'react';
-import { Card, Tag, Tooltip, Button } from 'antd';
+import { Card, Tooltip, Button } from 'antd';
 import {
   DeleteOutlined,
-  FileZipOutlined,
   NodeIndexOutlined,
   ApartmentOutlined,
-  AppstoreOutlined,
   ClockCircleOutlined,
 } from '@ant-design/icons';
 import type { Project } from '../types';
@@ -14,25 +12,6 @@ const GRADIENT_HEADER: React.CSSProperties = {
   height: 6,
   background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #06b6d4 100%)',
   borderRadius: '8px 8px 0 0',
-};
-
-const LAYER_COLORS: Record<string, string> = {
-  dex: '#3b82f6',
-  native: '#8b5cf6',
-  manifest: '#10b981',
-  smali: '#3b82f6',
-  external: '#6b7280',
-};
-
-const TYPE_COLORS: Record<string, string> = {
-  SmaliMethod: '#3b82f6',
-  SmaliClass: '#6366f1',
-  SmaliField: '#06b6d4',
-  NativeExport: '#8b5cf6',
-  NativeImport: '#a78bfa',
-  ManifestEntry: '#10b981',
-  StringConst: '#f59e0b',
-  IntentFilter: '#ef4444',
 };
 
 function relativeTime(iso: string): string {
@@ -65,13 +44,6 @@ interface ProjectCardProps {
 }
 
 const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onDelete }) => {
-  const topTypes = (project.nodesByType ?? [])
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 4);
-
-  const maxTypeCount = topTypes.length > 0 ? topTypes[0].count : 1;
-  const typeCount = (project.nodesByType ?? []).length;
-
   return (
     <Card
       hoverable
@@ -112,12 +84,13 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onDelete })
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 14 }}>
-          <FileZipOutlined style={{ color: '#94a3b8', fontSize: 12 }} />
-          <span style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {project.apkName || 'N/A'}
-          </span>
-        </div>
+        {(project.description || project.id) && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 14 }}>
+            <span style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={project.description ?? project.id}>
+              {project.description || project.id}
+            </span>
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: 16, marginBottom: 14 }}>
           <Tooltip title="Total Nodes">
@@ -134,50 +107,12 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onDelete })
               <span style={{ fontSize: 11, color: '#94a3b8' }}>edges</span>
             </div>
           </Tooltip>
-          {typeCount > 0 && (
-            <Tooltip title="Node Types">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <AppstoreOutlined style={{ color: '#8b5cf6', fontSize: 14 }} />
-                <span style={{ fontSize: 15, fontWeight: 700, color: '#8b5cf6' }}>{typeCount}</span>
-                <span style={{ fontSize: 11, color: '#94a3b8' }}>types</span>
-              </div>
-            </Tooltip>
+          {(project.nodeCount ?? 0) > 0 && (
+            <span style={{ fontSize: 11, color: '#94a3b8' }}>
+              Skill knowledge base · click to explore
+            </span>
           )}
         </div>
-
-        {topTypes.length > 0 && (
-          <div style={{ marginBottom: 14 }}>
-            {topTypes.map((t) => {
-              const color = TYPE_COLORS[t.type] || '#64748b';
-              const pct = Math.max(8, (t.count / maxTypeCount) * 100);
-              return (
-                <div key={t.type} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                  <span style={{ fontSize: 11, color: '#64748b', width: 80, flexShrink: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={t.type}>
-                    {t.type}
-                  </span>
-                  <div style={{ flex: 1, height: 6, background: '#f1f5f9', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 3, transition: 'width 0.3s' }} />
-                  </div>
-                  <span style={{ fontSize: 11, color: '#94a3b8', width: 36, textAlign: 'right', flexShrink: 0 }}>{formatNumber(t.count)}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {project.layers && project.layers.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 12 }}>
-            {project.layers.map((layer) => (
-              <Tag
-                key={layer}
-                color={LAYER_COLORS[layer] || '#64748b'}
-                style={{ fontSize: 10, margin: 0, borderRadius: 4, padding: '1px 8px', textTransform: 'uppercase', letterSpacing: 0.5 }}
-              >
-                {layer}
-              </Tag>
-            ))}
-          </div>
-        )}
 
         <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Tooltip title={new Date(project.createdAt).toLocaleString()}>

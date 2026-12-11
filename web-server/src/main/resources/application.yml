@@ -7,17 +7,17 @@ spring:
       max-file-size: ${MAX_FILE_SIZE:50MB}
       max-request-size: ${MAX_FILE_SIZE:50MB}
   datasource:
-    url: ${MYSQL_URI:jdbc:mysql://local-server-002:30306/skillsgraph?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
-    username: ${MYSQL_USER:root}
-    password: ${MYSQL_PASSWORD:nopasswd}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${PGSQL_URI:jdbc:postgresql://local-server-001:30432/skillsgraph}
+    username: ${PGSQL_USER:root}
+    password: ${PGSQL_PASSWORD:nopasswd}
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
+        dialect: org.hibernate.dialect.PostgreSQLDialect
   data:
     redis:
       host: ${REDIS_HOST:local-server-002}
@@ -25,12 +25,32 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 neo4j:
-  uri: ${NEO4J_URI:bolt://localhost:7687}
+  uri: ${NEO4J_URI:bolt://local-server-001:30788}
   user: ${NEO4J_USER:neo4j}
-  password: ${NEO4J_PASSWORD:password}
+  password: ${NEO4J_PASSWORD:e57456d03b1197695493d566002bdc56}
 
 skillsgraph:
   upload-dir: ${SKILLSGRAPH_UPLOAD_DIR:/tmp/skills-uploads}
+  # Default knowledge base when a request omits projectId — keeps every operation scoped to
+  # THIS project's dedicated Neo4j instance, never a global/unscoped view.
+  default-project-id: ${SKILLSGRAPH_DEFAULT_PROJECT_ID:android-knowledge-graph}
+  # When true, write operations with an omitted projectId are rejected (400) instead of
+  # silently using the default. Default false = backward compatible.
+  strict-scope: ${SKILLSGRAPH_STRICT_SCOPE:false}
+
+app:
+  seed:
+    enabled: ${APP_SEED_ENABLED:true}
+    force: ${APP_SEED_FORCE:false}
+    project-id: ${APP_SEED_PROJECT_ID:android-knowledge-graph}
+    resource: seed/android-knowledge-graph.json
+    api-version:
+      # Second seed: the version-timeline knowledge base (Version/Api nodes + DEFINED_IN /
+      # EVOLVED_FROM edges). Loaded through the product's own fine-grained write CRUD, gated
+      # independently of the skill-library seed above.
+      enabled: ${APP_SEED_API_VERSION_ENABLED:true}
+      project-id: ${APP_SEED_API_VERSION_PROJECT_ID:android-system-api}
+      resource: seed/android-api-version.json
 
 springdoc:
   api-docs:

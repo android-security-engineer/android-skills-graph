@@ -32,6 +32,32 @@ const edgeColors: Record<string, string> = {
   CONTAINS: '#94a3b8',
 };
 
+/**
+ * Maps a relation edge's canonical `weight` (0..1) to a stroke width so the graph *shows* relation
+ * strength — thicker = stronger. Backward-compatible: a non-relation (structural) edge keeps 0.8 and
+ * a relation edge with no/invalid weight keeps the historical 1.5, so unweighted graphs look
+ * unchanged. Weighted edges spread across [1.2, 4.5] (weak→thin, strong→thick).
+ */
+export function edgeLineWidth(weight: number | undefined, isRelationEdge: boolean): number {
+  if (!isRelationEdge) return 0.8;
+  if (typeof weight === 'number' && !Number.isNaN(weight) && weight >= 0 && weight <= 1) {
+    return Math.round((1.2 + weight * 3.3) * 100) / 100;
+  }
+  return 1.5;
+}
+
+/**
+ * Edge label text: the relation type (underscores → spaces), with the numeric `weight` appended when
+ * known, else the raw `strength` label when present. Lets a highlighted edge surface how strong the
+ * relation is, not just its type.
+ */
+export function edgeLabelText(type?: string, weight?: number, strength?: string): string {
+  const base = String(type ?? '').replace(/_/g, ' ');
+  if (typeof weight === 'number' && !Number.isNaN(weight)) return `${base} · ${weight}`;
+  if (strength) return `${base} · ${strength}`;
+  return base;
+}
+
 function getNodeSummary(node: GraphNode): string {
   const parts: string[] = [];
   if (node.displayName && node.displayName !== node.name) {
@@ -119,13 +145,13 @@ const GraphChart: React.FC<Props> = ({ nodes, edges, onNodeClick, layout = 'forc
             type: 'quadratic',
             keyShape: {
               stroke: isHighlighted ? color : '#e2e8f0',
-              lineWidth: (isHighlighted && hasHighlight) ? 3 : (isRelationEdge ? 1.5 : 0.8),
+              lineWidth: (isHighlighted && hasHighlight) ? 3 : edgeLineWidth(e.weight, !!isRelationEdge),
               opacity: isHighlighted ? 1 : 0.15,
               lineDash: e.type === 'CONFLICTS_WITH' ? [4, 4] : (e.type === 'IMPLEMENTS' ? [6, 3] : undefined),
               endArrow: (isHighlighted && hasHighlight) ? { fill: color, size: 8 } : (isRelationEdge ? { fill: color, size: 4 } : undefined),
             },
             labelShape: (isRelationEdge && isHighlighted) ? {
-              text: String(e.type ?? '').replace(/_/g, ' '),
+              text: edgeLabelText(e.type, e.weight, e.strength),
               fontSize: 8,
               fill: color,
               background: { fill: '#fff', opacity: 0.9, padding: [2, 4] },

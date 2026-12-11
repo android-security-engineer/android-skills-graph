@@ -46,17 +46,17 @@ describe('Home', () => {
     vi.clearAllMocks();
   });
 
-  test('renders Code Graph title', async () => {
+  test('renders Skills Graph title', async () => {
     renderHome();
     await waitFor(() => {
-      expect(screen.getByText('Code Graph')).toBeInTheDocument();
+      expect(screen.getByText('Skills Graph')).toBeInTheDocument();
     });
   });
 
-  test('renders Upload APK button', async () => {
+  test('renders Browse Knowledge Bases button', async () => {
     renderHome();
     await waitFor(() => {
-      expect(screen.getByText('Upload APK')).toBeInTheDocument();
+      expect(screen.getByText('Browse Knowledge Bases')).toBeInTheDocument();
     });
   });
 
@@ -70,7 +70,7 @@ describe('Home', () => {
   test('renders feature cards', async () => {
     renderHome();
     await waitFor(() => {
-      expect(screen.getByText('Call Graph')).toBeInTheDocument();
+      expect(screen.getByText('Skill Map')).toBeInTheDocument();
       expect(screen.getByText('Security Analysis')).toBeInTheDocument();
       expect(screen.getByText('Entry Points')).toBeInTheDocument();
     });
@@ -80,7 +80,7 @@ describe('Home', () => {
     renderHome();
     await waitFor(() => {
       expect(screen.getByText('How It Works')).toBeInTheDocument();
-      expect(screen.getByText('1. Upload APK')).toBeInTheDocument();
+      expect(screen.getByText('1. Import Skills')).toBeInTheDocument();
       expect(screen.getByText('3. Explore & Analyze')).toBeInTheDocument();
     });
   });

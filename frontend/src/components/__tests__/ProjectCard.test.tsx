@@ -11,7 +11,6 @@ vi.mock('@ant-design/icons', () => {
   };
   return {
     DeleteOutlined: createIcon('DeleteOutlined'),
-    FileZipOutlined: createIcon('FileZipOutlined'),
     NodeIndexOutlined: createIcon('NodeIndexOutlined'),
     ApartmentOutlined: createIcon('ApartmentOutlined'),
     AppstoreOutlined: createIcon('AppstoreOutlined'),
@@ -22,16 +21,10 @@ vi.mock('@ant-design/icons', () => {
 const baseProject: Project = {
   id: 'p1',
   name: 'TestApp',
-  apkName: 'test.apk',
+  description: 'test knowledge base',
   createdAt: new Date().toISOString(),
   nodeCount: 100,
   edgeCount: 200,
-  nodesByType: [
-    { type: 'SmaliClass', count: 50 },
-    { type: 'SmaliMethod', count: 40 },
-    { type: 'SmaliField', count: 10 },
-  ],
-  layers: ['dex', 'native'],
 };
 
 function renderCard(project: Project = baseProject) {
@@ -54,9 +47,9 @@ describe('ProjectCard', () => {
     expect(screen.getByText('TestApp')).toBeInTheDocument();
   });
 
-  test('renders APK name', () => {
+  test('renders description', () => {
     renderCard();
-    expect(screen.getByText('test.apk')).toBeInTheDocument();
+    expect(screen.getByText('test knowledge base')).toBeInTheDocument();
   });
 
   test('renders node count', () => {
@@ -67,12 +60,6 @@ describe('ProjectCard', () => {
   test('renders edge count', () => {
     renderCard();
     expect(screen.getByText('200')).toBeInTheDocument();
-  });
-
-  test('renders layer tags', () => {
-    renderCard();
-    expect(screen.getByText('dex')).toBeInTheDocument();
-    expect(screen.getByText('native')).toBeInTheDocument();
   });
 
   test('calls onClick when card is clicked', () => {

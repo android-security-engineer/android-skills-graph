@@ -10,10 +10,11 @@ const { Title, Text } = Typography;
 const { Search } = Input;
 
 const layerColors: Record<string, string> = {
-  apk: 'blue',
-  smali: 'cyan',
-  native: 'orange',
-  external: 'default',
+  skill: 'green',
+  category: 'blue',
+  tool: 'orange',
+  concept: 'purple',
+  parameter: 'default',
 };
 
 const NodeBrowser: React.FC = () => {
@@ -61,7 +62,7 @@ const NodeBrowser: React.FC = () => {
 
   const handleRowClick = async (record: GraphNode) => {
     try {
-      const node = await getNode(record.id);
+      const node = await getNode(record.id, projectId);
       setSelectedNode(node);
       setDetailOpen(true);
     } catch {
@@ -123,7 +124,7 @@ const NodeBrowser: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <Title level={3} style={{ margin: 0, color: '#1e293b' }}>Node Browser</Title>
         <Text type="secondary" style={{ display: 'block', fontSize: 13, marginTop: 2 }}>
-          Browse and search all code nodes (classes, methods, fields) in the project
+          Browse and search all skill nodes (skills, categories, tools, concepts) in the knowledge base
         </Text>
         <Tag color="blue">{total} total nodes</Tag>
       </div>
@@ -136,10 +137,11 @@ const NodeBrowser: React.FC = () => {
           value={layerFilter}
           onChange={(v) => { setLayerFilter(v); }}
           options={[
-            { value: 'apk', label: 'APK' },
-            { value: 'smali', label: 'Smali' },
-            { value: 'native', label: 'Native' },
-            { value: 'external', label: 'External' },
+            { value: 'skill', label: 'Skill' },
+            { value: 'category', label: 'Category' },
+            { value: 'tool', label: 'Tool' },
+            { value: 'concept', label: 'Concept' },
+            { value: 'parameter', label: 'Parameter' },
           ]}
         />
         <Select
@@ -149,14 +151,11 @@ const NodeBrowser: React.FC = () => {
           value={typeFilter}
           onChange={setTypeFilter}
           options={[
-            { value: 'SmaliClass', label: 'SmaliClass' },
-            { value: 'SmaliMethod', label: 'SmaliMethod' },
-            { value: 'SmaliField', label: 'SmaliField' },
-            { value: 'NativeFunction', label: 'NativeFunction' },
-            { value: 'NativeExport', label: 'NativeExport' },
-            { value: 'Activity', label: 'Activity' },
-            { value: 'AndroidManifest', label: 'AndroidManifest' },
-            { value: 'External', label: 'External' },
+            { value: 'Skill', label: 'Skill' },
+            { value: 'Category', label: 'Category' },
+            { value: 'Tool', label: 'Tool' },
+            { value: 'Concept', label: 'Concept' },
+            { value: 'Parameter', label: 'Parameter' },
           ]}
         />
         <Search
@@ -197,10 +196,11 @@ const NodeBrowser: React.FC = () => {
         onClose={() => setDetailOpen(false)}
         onRenamed={() => {
           if (selectedNode) {
-            getNode(selectedNode.id).then(setSelectedNode);
+            getNode(selectedNode.id, projectId).then(setSelectedNode);
           }
           loadNodes();
         }}
+        projectId={projectId}
       />
     </div>
   );

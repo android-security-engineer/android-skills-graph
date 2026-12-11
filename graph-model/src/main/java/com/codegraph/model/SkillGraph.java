@@ -7,5 +7,6 @@ public record SkillGraph(
     String projectName,
     List<BaseNode> nodes,
     List<BaseEdge> edges,
+    List<CrossKbLink> crossKbLinks,
     String importedAt
 ) {}

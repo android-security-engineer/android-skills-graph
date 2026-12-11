@@ -11,23 +11,23 @@ const { Title, Text } = Typography;
 const { Search } = Input;
 
 const layerLegend: Record<string, { color: string; label: string }> = {
-  apk: { color: '#2563eb', label: 'APK' },
-  smali: { color: '#0891b2', label: 'Smali' },
-  native: { color: '#d97706', label: 'Native' },
-  external: { color: '#94a3b8', label: 'External' },
+  skill: { color: '#4CAF50', label: 'Skill' },
+  category: { color: '#2196F3', label: 'Category' },
+  tool: { color: '#FF9800', label: 'Tool' },
+  concept: { color: '#9C27B0', label: 'Concept' },
+  parameter: { color: '#607D8B', label: 'Parameter' },
 };
 
 const edgeLegend: Record<string, { color: string; label: string }> = {
+  DEPENDS_ON: { color: '#2196F3', label: 'Depends On' },
+  CONFLICTS_WITH: { color: '#ef4444', label: 'Conflicts With' },
+  COMPLEMENTS: { color: '#4CAF50', label: 'Complements' },
+  EXTENDS: { color: '#9C27B0', label: 'Extends' },
+  USES_TOOL: { color: '#FF9800', label: 'Uses Tool' },
+  BELONGS_TO: { color: '#00BCD4', label: 'Belongs To' },
+  IMPLEMENTS: { color: '#3F51B5', label: 'Implements' },
+  REQUIRES_PARAM: { color: '#607D8B', label: 'Requires Param' },
   CONTAINS: { color: '#94a3b8', label: 'Contains' },
-  SMALI_EXTENDS: { color: '#2563eb', label: 'Extends' },
-  SMALI_IMPLEMENTS: { color: '#0891b2', label: 'Implements' },
-  INVOKE_VIRTUAL: { color: '#f59e0b', label: 'Virtual Call' },
-  INVOKE_DIRECT: { color: '#f97316', label: 'Direct Call' },
-  INVOKE_STATIC: { color: '#ef4444', label: 'Static Call' },
-  INVOKE_INTERFACE: { color: '#8b5cf6', label: 'Interface Call' },
-  INVOKE_SUPER: { color: '#6366f1', label: 'Super Call' },
-  INVOKE_UNKNOWN: { color: '#a3a3a3', label: 'Unknown Call' },
-  JNI_CALL: { color: '#10b981', label: 'JNI Bridge' },
 };
 
 const GraphExplorer: React.FC = () => {
@@ -61,7 +61,7 @@ const GraphExplorer: React.FC = () => {
   const loadNeighbors = useCallback(async (nodeId: string, depth: number) => {
     setLoading(true);
     try {
-      const result = await getNeighbors(nodeId, depth);
+      const result = await getNeighbors(nodeId, depth, projectId);
       setNodes((result.nodes as GraphNode[]) || []);
       setEdges((result.edges as GraphEdge[]) || []);
     } catch {
@@ -69,7 +69,7 @@ const GraphExplorer: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [projectId]);
 
   useEffect(() => {
     const nodeId = searchParams.get('node');
@@ -90,7 +90,7 @@ const GraphExplorer: React.FC = () => {
       const results = await searchNodes(query, 20, projectId);
       if (results.length > 0) {
         const firstNode = results[0];
-        const neighborResult = await getNeighbors(firstNode.id, 2);
+        const neighborResult = await getNeighbors(firstNode.id, 2, projectId);
         const allNodes = [...results, ...((neighborResult.nodes as GraphNode[]) || [])];
         const uniqueMap = new Map<string, GraphNode>();
         allNodes.forEach((n) => uniqueMap.set(n.id, n));
@@ -109,7 +109,7 @@ const GraphExplorer: React.FC = () => {
 
   const handleNodeClick = async (nodeId: string) => {
     try {
-      const node = await getNode(nodeId);
+      const node = await getNode(nodeId, projectId);
       setSelectedNode(node);
       setSelectedNodeDetail(node);
       setDetailOpen(true);
@@ -159,9 +159,9 @@ const GraphExplorer: React.FC = () => {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <Title level={3} style={{ margin: 0, color: '#1e293b' }}>Graph Explorer</Title>
+        <Title level={3} style={{ margin: 0, color: '#1e293b' }}>Knowledge Graph</Title>
         <Text type="secondary" style={{ display: 'block', fontSize: 13, marginTop: 2 }}>
-          Interactive visualization of the APK's call graph with filtering and search
+          Interactive visualization of the skill knowledge graph with filtering and search
         </Text>
         <Space size={16}>
           {Object.entries(layerLegend).map(([key, val]) => (
@@ -267,7 +267,7 @@ const GraphExplorer: React.FC = () => {
         </Empty>
       ) : (
         <div style={{ textAlign: 'center', padding: 80, color: '#64748b' }}>
-          No graph data. Upload an APK to get started.
+          No graph data. Import a skill definition file to get started.
         </div>
       )}
 
@@ -279,6 +279,7 @@ const GraphExplorer: React.FC = () => {
           if (selectedNode) handleNodeClick(selectedNode.id);
           loadFullGraph();
         }}
+        projectId={projectId}
       />
     </div>
   );

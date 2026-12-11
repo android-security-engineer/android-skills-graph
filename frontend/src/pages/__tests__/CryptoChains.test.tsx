@@ -13,6 +13,7 @@ vi.mock('@ant-design/icons', () => {
 });
 
 vi.mock('../../services/api', () => ({
+  findMethodPatterns: vi.fn(() => Promise.resolve([])),
   getSecurityAssessment: vi.fn(() => Promise.resolve({
     findings: [],
     riskLevel: 'low',

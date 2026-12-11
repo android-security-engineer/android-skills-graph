@@ -26,6 +26,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onRenamed?: () => void;
+  projectId?: string;
 }
 
 function SkillSection({ node }: { node: GraphNode }) {
@@ -171,7 +172,7 @@ function ParameterSection({ node }: { node: GraphNode }) {
   );
 }
 
-const NodeDetail: React.FC<Props> = ({ node, open, onClose, onRenamed }) => {
+const NodeDetail: React.FC<Props> = ({ node, open, onClose, onRenamed, projectId }) => {
   const [editingName, setEditingName] = useState(false);
   const [displayNameValue, setDisplayNameValue] = useState('');
   const [saving, setSaving] = useState(false);
@@ -195,7 +196,7 @@ const NodeDetail: React.FC<Props> = ({ node, open, onClose, onRenamed }) => {
     if (!displayNameValue.trim()) return;
     setSaving(true);
     try {
-      await renameNode(node.id, displayNameValue.trim());
+      await renameNode(node.id, displayNameValue.trim(), projectId);
       message.success('Renamed successfully');
       setEditingName(false);
       onRenamed?.();
@@ -210,7 +211,7 @@ const NodeDetail: React.FC<Props> = ({ node, open, onClose, onRenamed }) => {
     if (!annotationKey.trim() || !annotationValue.trim()) return;
     setSaving(true);
     try {
-      await annotateNode(node.id, annotationKey.trim(), annotationValue.trim());
+      await annotateNode(node.id, annotationKey.trim(), annotationValue.trim(), projectId);
       message.success('Annotation added');
       setAnnotationKey('');
       setAnnotationValue('');

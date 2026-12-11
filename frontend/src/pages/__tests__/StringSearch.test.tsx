@@ -72,7 +72,7 @@ describe('StringSearch', () => {
     renderStringSearch();
     await waitFor(() => {
       expect(
-        screen.getByText('Enter a search term to find string constants in the APK'),
+        screen.getByText('Enter a search term to find string constants in the knowledge base'),
       ).toBeInTheDocument();
     });
   });

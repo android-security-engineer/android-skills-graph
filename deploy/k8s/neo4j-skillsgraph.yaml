@@ -1,0 +1,145 @@
+# Dedicated Neo4j 5.26 instance for the Skills Knowledge Graph
+# Physical isolation: independent namespace / StatefulSet / PVC / NodePort, separated from
+# the shared `database` namespace instance that other projects (MySoul etc.) reuse.
+# Community edition = single database per instance, so dedicated-instance is the only
+# reliable isolation boundary; the shared instance is left untouched.
+#
+# Apply:
+#   kubectl apply -f deploy/k8s/neo4j-skillsgraph.yaml
+# Access:
+#   in-cluster : bolt://neo4j-skills.skillsgraph.svc.cluster.local:7687
+#   HTTPS UI   : http://neo4j-skills.skillsgraph.svc.cluster.local:7474
+#   from host  : bolt://local-server-001:30788 (preferred hostname; routes to the pod)
+#                http://local-server-001:30768 (Neo4j UI)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: skillsgraph
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: neo4j-skills-auth
+  namespace: skillsgraph
+type: Opaque
+stringData:
+  neo4j-auth: "neo4j/e57456d03b1197695493d566002bdc56"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neo4j-skills
+  namespace: skillsgraph
+  labels:
+    app: neo4j-skills
+spec:
+  clusterIP: None
+  selector:
+    app: neo4j-skills
+  ports:
+    - name: bolt
+      port: 7687
+      targetPort: 7687
+      protocol: TCP
+    - name: http
+      port: 7474
+      targetPort: 7474
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neo4j-skills-external
+  namespace: skillsgraph
+  labels:
+    app: neo4j-skills
+spec:
+  # ClusterIP retained for in-cluster clients; external app clients should use the
+  # hostname-based NodePort local-server-001:30788 (routes through the healthy kube-proxy
+  # on local-server-001). NodePorts 30788/30768 are distinct from the shared instance's
+  # 30787/30767.
+  type: NodePort
+  selector:
+    app: neo4j-skills
+  ports:
+    - name: bolt
+      port: 7687
+      targetPort: 7687
+      nodePort: 30788
+      protocol: TCP
+    - name: http
+      port: 7474
+      targetPort: 7474
+      nodePort: 30768
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: neo4j-skills
+  namespace: skillsgraph
+  labels:
+    app: neo4j-skills
+spec:
+  serviceName: neo4j-skills
+  replicas: 1
+  selector:
+    matchLabels:
+      app: neo4j-skills
+  template:
+    metadata:
+      labels:
+        app: neo4j-skills
+    spec:
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: local-server-002
+      containers:
+        - name: neo4j
+          image: neo4j:5.26
+          ports:
+            - containerPort: 7687
+              name: bolt
+            - containerPort: 7474
+              name: http
+          env:
+            - name: NEO4J_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: neo4j-skills-auth
+                  key: neo4j-auth
+            - name: NEO4J_dbms_memory_heap_max__size
+              value: "1G"
+            - name: NEO4J_dbms_memory_pagecache_size
+              value: "512m"
+          volumeMounts:
+            - name: neo4j-skills-data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "2Gi"
+              cpu: "1"
+  volumeClaimTemplates:
+    - metadata:
+        name: neo4j-skills-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 20Gi

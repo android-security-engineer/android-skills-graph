@@ -59,9 +59,9 @@ describe('GraphExplorer', () => {
     vi.clearAllMocks();
   });
 
-  test('renders Graph Explorer title', () => {
+  test('renders Knowledge Graph title', () => {
     renderGraphExplorer();
-    expect(screen.getByText('Graph Explorer')).toBeInTheDocument();
+    expect(screen.getByText('Knowledge Graph')).toBeInTheDocument();
   });
 
   test('renders search input with placeholder', () => {
@@ -89,16 +89,17 @@ describe('GraphExplorer', () => {
 
   test('renders layer legend tags', () => {
     renderGraphExplorer();
-    expect(screen.getByText('APK')).toBeInTheDocument();
-    expect(screen.getByText('Smali')).toBeInTheDocument();
-    expect(screen.getByText('Native')).toBeInTheDocument();
-    expect(screen.getByText('External')).toBeInTheDocument();
+    expect(screen.getByText('Skill')).toBeInTheDocument();
+    expect(screen.getByText('Category')).toBeInTheDocument();
+    expect(screen.getByText('Tool')).toBeInTheDocument();
+    expect(screen.getByText('Concept')).toBeInTheDocument();
+    expect(screen.getByText('Parameter')).toBeInTheDocument();
   });
 
   test('renders empty state when no data', async () => {
     renderGraphExplorer();
     await waitFor(() => {
-      expect(screen.getByText('No graph data. Upload an APK to get started.')).toBeInTheDocument();
+      expect(screen.getByText('No graph data. Import a skill definition file to get started.')).toBeInTheDocument();
     });
   });
 });

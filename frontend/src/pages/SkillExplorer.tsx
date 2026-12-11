@@ -1,9 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   Typography,
   Card,
-  Row,
-  Col,
   Input,
   Button,
   Tag,
@@ -11,10 +9,12 @@ import {
   Empty,
   Descriptions,
   Space,
-  Divider,
   Select,
-  Alert,
   Tabs,
+  Statistic,
+  Row,
+  Col,
+  Alert,
 } from 'antd';
 import {
   SearchOutlined,
@@ -22,27 +22,38 @@ import {
   WarningOutlined,
   LinkOutlined,
   SwapOutlined,
+  ThunderboltOutlined,
+  ForkOutlined,
 } from '@ant-design/icons';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   searchNodes,
-  getNeighbors,
   findSkillDependencies,
   findSkillConflicts,
   findSkillComplements,
   findSkillImpact,
   findSkillSubstitutes,
+  getNode,
 } from '../services/api';
 import type {
   GraphNode,
+  GraphEdge,
   SkillDependenciesResult,
   SkillConflictsResult,
   SkillComplementsResult,
   SkillImpactResult,
   SkillSubstitutesResult,
 } from '../types';
+import { strengthLabel, strengthTier } from '../utils/strength';
+import GraphChart from '../components/GraphChart';
+import NodeDetail from '../components/NodeDetail';
 
 const { Title, Text, Link } = Typography;
+
+// Tag colors for a relation's strength tier, per context. Conflicts read "hotter" as they intensify
+// (a strong conflict is worse); complements read "cooler/greener" as synergy strengthens.
+const conflictStrengthColor: Record<string, string> = { weak: 'default', medium: 'orange', strong: 'volcano' };
+const complementStrengthColor: Record<string, string> = { weak: 'default', medium: 'cyan', strong: 'green' };
 
 const relationColors: Record<string, string> = {
   DEPENDS_ON: 'blue',
@@ -54,6 +65,28 @@ const relationColors: Record<string, string> = {
   IMPLEMENTS: 'geekblue',
   REQUIRES_PARAM: 'default',
 };
+
+const riskColors: Record<string, string> = { high: 'red', medium: 'orange', low: 'green' };
+
+function shortName(n: GraphNode): string {
+  return String(n.displayName || n.name || n.id).split('/').pop() || n.id;
+}
+
+/** Build a one-hop ego graph: center node + related nodes, typed directed edges. */
+function egoGraph(
+  center: GraphNode,
+  related: GraphNode[],
+  edgeType: string,
+  centerFirst: boolean,
+): { nodes: GraphNode[]; edges: GraphEdge[] } {
+  const nodes = [center, ...related.filter((r) => r.id !== center.id)];
+  const edges: GraphEdge[] = related
+    .filter((r) => r.id !== center.id)
+    .map((r) => centerFirst
+      ? { source: center.id, target: r.id, type: edgeType }
+      : { source: r.id, target: center.id, type: edgeType });
+  return { nodes, edges };
+}
 
 const SkillExplorer: React.FC = () => {
   const { projectId } = useParams<{ projectId: string }>();
@@ -71,12 +104,25 @@ const SkillExplorer: React.FC = () => {
   const [substitutes, setSubstitutes] = useState<SkillSubstitutesResult | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
 
+  const [detailNode, setDetailNode] = useState<GraphNode | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+
   const goToGraph = useCallback(
     (nodeId: string) => {
       navigate(`/projects/${projectId}/graph?node=${nodeId}`);
     },
     [navigate, projectId],
   );
+
+  const openNodeDetail = useCallback(async (nodeId: string) => {
+    try {
+      const node = await getNode(nodeId, projectId);
+      setDetailNode(node);
+      setDetailOpen(true);
+    } catch {
+      // ignore — graph stays interactive
+    }
+  }, [projectId]);
 
   const handleSearch = useCallback(async () => {
     if (!searchQuery.trim()) return;
@@ -119,6 +165,24 @@ const SkillExplorer: React.FC = () => {
     [searchResults, projectId],
   );
 
+  // Per-tab ego graphs, memoized on their query results.
+  const depGraph = useMemo(() => {
+    if (!selectedSkill || !dependencies) return null;
+    return { nodes: dependencies.nodes, edges: dependencies.edges };
+  }, [selectedSkill, dependencies]);
+  const conflictGraph = useMemo(() => {
+    if (!selectedSkill || !conflicts) return null;
+    return egoGraph(selectedSkill, conflicts.conflicts, 'CONFLICTS_WITH', false);
+  }, [selectedSkill, conflicts]);
+  const complementGraph = useMemo(() => {
+    if (!selectedSkill || !complements) return null;
+    return egoGraph(selectedSkill, complements.complements, 'COMPLEMENTS', false);
+  }, [selectedSkill, complements]);
+  const substituteGraph = useMemo(() => {
+    if (!selectedSkill || !substitutes) return null;
+    return egoGraph(selectedSkill, substitutes.substitutes, 'EXTENDS', false);
+  }, [selectedSkill, substitutes]);
+
   const severityColors: Record<string, string> = {
     low: 'green', medium: 'orange', high: 'red',
   };
@@ -160,7 +224,7 @@ const SkillExplorer: React.FC = () => {
                 label: (
                   <Space>
                     <Tag color="green">Skill</Tag>
-                    <span>{n.displayName || n.name}</span>
+                    <span>{shortName(n)}</span>
                   </Space>
                 ),
               }))}
@@ -174,7 +238,7 @@ const SkillExplorer: React.FC = () => {
           title={
             <Space>
               <ApartmentOutlined />
-              <span>{selectedSkill.displayName || selectedSkill.name}</span>
+              <span>{shortName(selectedSkill)}</span>
               <Tag color="green">Skill</Tag>
               <Link onClick={() => goToGraph(selectedSkill.id)}>View in Graph</Link>
             </Space>
@@ -189,23 +253,44 @@ const SkillExplorer: React.FC = () => {
               items={[
                 {
                   key: 'dependencies',
-                  label: <Space><LinkOutlined />Dependencies</Space>,
+                  label: <Space><LinkOutlined />Dependencies{dependencies ? ` (${dependencies.totalDependencies})` : ''}</Space>,
                   children: dependencies ? (
                     <div>
-                      <Descriptions column={2} size="small" style={{ marginBottom: 12 }}>
+                      <Descriptions column={3} size="small" style={{ marginBottom: 12 }}>
                         <Descriptions.Item label="Total Dependencies">{dependencies.totalDependencies}</Descriptions.Item>
-                        <Descriptions.Item label="Max Depth">{dependencies.maxDepth}</Descriptions.Item>
+                        <Descriptions.Item label="Nodes in Chain">{dependencies.nodes.length}</Descriptions.Item>
+                        <Descriptions.Item label="Edges in Chain">{dependencies.edges.length}</Descriptions.Item>
                       </Descriptions>
-                      {dependencies.dependencies.length > 0 ? (
-                        dependencies.dependencies.map((dep, i) => (
-                          <Card key={i} size="small" style={{ marginBottom: 4 }}>
-                            <Space>
-                              <Link onClick={() => goToGraph(dep.skillId)}>{dep.skillName}</Link>
-                              <Tag color={relationColors[dep.dependencyType] ?? 'default'}>{dep.dependencyType}</Tag>
-                              <Tag>depth: {dep.depth}</Tag>
-                            </Space>
-                          </Card>
-                        ))
+                      {depGraph && depGraph.nodes.length > 1 && (
+                        <div style={{ marginBottom: 12 }}>
+                          <GraphChart
+                            nodes={depGraph.nodes}
+                            edges={depGraph.edges}
+                            onNodeClick={openNodeDetail}
+                            layout="dagre"
+                          />
+                          <Text type="secondary" style={{ fontSize: 11 }}>
+                            Dependency chain graph — click any node for details. Double-click canvas to reset view.
+                          </Text>
+                        </div>
+                      )}
+                      <Text type="secondary" style={{ display: 'block', marginBottom: 8, fontSize: 12 }}>
+                        {dependencies.summary}
+                      </Text>
+                      {dependencies.nodes.length > 1 ? (
+                        dependencies.nodes
+                          .filter((n) => n.id !== selectedSkill.id)
+                          .map((dep) => (
+                            <Card key={dep.id} size="small" style={{ marginBottom: 4 }}>
+                              <Space>
+                                <Link onClick={() => openNodeDetail(dep.id)}>{shortName(dep)}</Link>
+                                <Tag color="blue">DEPENDS_ON</Tag>
+                                {typeof dep.pathStrength === 'number' && (
+                                  <Tag color="cyan">path strength: {dep.pathStrength.toFixed(2)}</Tag>
+                                )}
+                              </Space>
+                            </Card>
+                          ))
                       ) : (
                         <Empty description="No dependencies found" image={Empty.PRESENTED_IMAGE_SIMPLE} />
                       )}
@@ -214,26 +299,46 @@ const SkillExplorer: React.FC = () => {
                 },
                 {
                   key: 'conflicts',
-                  label: <Space><WarningOutlined />Conflicts</Space>,
+                  label: <Space><WarningOutlined />Conflicts{conflicts ? ` (${conflicts.total})` : ''}</Space>,
                   children: conflicts ? (
                     <div>
-                      {conflicts.totalConflicts > 0 && (
+                      {conflicts.total > 0 && (
                         <Alert
-                          type={conflicts.highSeverityCount > 0 ? 'error' : 'warning'}
-                          message={`${conflicts.totalConflicts} conflict(s) found (${conflicts.highSeverityCount} high severity)`}
+                          type="warning"
+                          message={`${conflicts.total} conflicting skill(s) found`}
                           showIcon
                           style={{ marginBottom: 12 }}
                         />
                       )}
+                      {conflictGraph && conflictGraph.nodes.length > 1 && (
+                        <div style={{ marginBottom: 12 }}>
+                          <GraphChart
+                            nodes={conflictGraph.nodes}
+                            edges={conflictGraph.edges}
+                            onNodeClick={openNodeDetail}
+                            layout="force"
+                          />
+                          <Text type="secondary" style={{ fontSize: 11 }}>
+                            Conflict graph — red dashed edges, strongest conflicts first. Click any node for details.
+                          </Text>
+                        </div>
+                      )}
                       {conflicts.conflicts.length > 0 ? (
-                        conflicts.conflicts.map((c, i) => (
-                          <Card key={i} size="small" style={{ marginBottom: 4 }}>
+                        conflicts.conflicts.map((c) => (
+                          <Card key={c.id} size="small" style={{ marginBottom: 4 }}>
                             <Space direction="vertical" size={4}>
                               <Space>
-                                <Tag color={severityColors[c.severity] ?? 'default'}>{c.severity}</Tag>
-                                <Text>{c.skillA} &lt;-&gt; {c.skillB}</Text>
+                                <Tag color={severityColors.low}>conflict</Tag>
+                                {strengthLabel(c.weight, c.strength) && (
+                                  <Tag color={conflictStrengthColor[strengthTier(c.weight) ?? 'weak']}>
+                                    strength: {strengthLabel(c.weight, c.strength)}
+                                  </Tag>
+                                )}
+                                <Link onClick={() => openNodeDetail(c.id)}>{shortName(c)}</Link>
                               </Space>
-                              <Text type="secondary" style={{ fontSize: 12 }}>{c.description}</Text>
+                              {c.description && (
+                                <Text type="secondary" style={{ fontSize: 12 }}>{String(c.description)}</Text>
+                              )}
                             </Space>
                           </Card>
                         ))
@@ -245,21 +350,43 @@ const SkillExplorer: React.FC = () => {
                 },
                 {
                   key: 'complements',
-                  label: <Space><SwapOutlined />Complements</Space>,
+                  label: <Space><SwapOutlined />Complements{complements ? ` (${complements.total})` : ''}</Space>,
                   children: complements ? (
                     <div>
                       <Descriptions column={1} size="small" style={{ marginBottom: 12 }}>
-                        <Descriptions.Item label="Total Complements">{complements.totalComplements}</Descriptions.Item>
+                        <Descriptions.Item label="Total Complements">{complements.total}</Descriptions.Item>
                       </Descriptions>
+                      {complementGraph && complementGraph.nodes.length > 1 && (
+                        <div style={{ marginBottom: 12 }}>
+                          <GraphChart
+                            nodes={complementGraph.nodes}
+                            edges={complementGraph.edges}
+                            onNodeClick={openNodeDetail}
+                            layout="force"
+                          />
+                          <Text type="secondary" style={{ fontSize: 11 }}>
+                            Synergy graph — green edges, strongest synergy first. Click any node for details.
+                          </Text>
+                        </div>
+                      )}
                       {complements.complements.length > 0 ? (
-                        complements.complements.map((c, i) => (
-                          <Card key={i} size="small" style={{ marginBottom: 4 }}>
+                        complements.complements.map((c) => (
+                          <Card key={c.id} size="small" style={{ marginBottom: 4 }}>
                             <Space direction="vertical" size={4}>
                               <Space>
-                                <Link onClick={() => goToGraph(c.skillId)}>{c.skillName}</Link>
-                                <Tag color="green">synergy: {(c.synergyScore * 100).toFixed(0)}%</Tag>
+                                <Link onClick={() => openNodeDetail(c.id)}>{shortName(c)}</Link>
+                                {typeof c.weight === 'number' && (
+                                  <Tag color="green">synergy: {(c.weight * 100).toFixed(0)}%</Tag>
+                                )}
+                                {strengthLabel(c.weight, c.strength) && (
+                                  <Tag color={complementStrengthColor[strengthTier(c.weight) ?? 'weak']}>
+                                    strength: {strengthLabel(c.weight, c.strength)}
+                                  </Tag>
+                                )}
                               </Space>
-                              <Text type="secondary" style={{ fontSize: 12 }}>{c.description}</Text>
+                              {c.description && (
+                                <Text type="secondary" style={{ fontSize: 12 }}>{String(c.description)}</Text>
+                              )}
                             </Space>
                           </Card>
                         ))
@@ -271,51 +398,111 @@ const SkillExplorer: React.FC = () => {
                 },
                 {
                   key: 'impact',
-                  label: <Space><ApartmentOutlined />Impact</Space>,
+                  label: <Space><ThunderboltOutlined />Impact</Space>,
                   children: impact ? (
                     <div>
-                      <Descriptions column={3} size="small" style={{ marginBottom: 12 }}>
-                        <Descriptions.Item label="Directly Affected">{impact.directlyAffected}</Descriptions.Item>
-                        <Descriptions.Item label="Indirectly Affected">{impact.indirectlyAffected}</Descriptions.Item>
-                        <Descriptions.Item label="Total Affected">{impact.totalAffected}</Descriptions.Item>
-                      </Descriptions>
-                      {impact.affectedSkills.length > 0 ? (
-                        impact.affectedSkills.map((s, i) => (
-                          <Card key={i} size="small" style={{ marginBottom: 4 }}>
+                      <Row gutter={16} style={{ marginBottom: 12 }}>
+                        <Col span={8}>
+                          <Card size="small" style={{ textAlign: 'center' }}>
+                            <Statistic title="Affected Nodes" value={impact.totalAffectedNodes} />
+                          </Card>
+                        </Col>
+                        <Col span={8}>
+                          <Card size="small" style={{ textAlign: 'center' }}>
+                            <Statistic
+                              title="Risk Level"
+                              value={impact.riskLevel}
+                              valueStyle={{ color: riskColors[impact.riskLevel] ?? '#1e293b', textTransform: 'capitalize' }}
+                            />
+                          </Card>
+                        </Col>
+                        <Col span={8}>
+                          <Card size="small" style={{ textAlign: 'center' }}>
+                            <Statistic
+                              title="Weighted Blast Mass"
+                              value={impact.totalEdgeWeight}
+                              precision={2}
+                              suffix={`/ ${impact.weightedEdgeCount} edges`}
+                            />
+                          </Card>
+                        </Col>
+                      </Row>
+                      <Text type="secondary" style={{ display: 'block', marginBottom: 8, fontSize: 12 }}>
+                        {impact.summary}
+                      </Text>
+                      {impact.affectedByType.length > 0 ? (
+                        impact.affectedByType.map((t) => (
+                          <Card key={t.nodeType} size="small" style={{ marginBottom: 4 }}>
                             <Space>
-                              <Link onClick={() => goToGraph(s.id)}>{s.name}</Link>
-                              <Tag color={relationColors[s.relationType] ?? 'default'}>{s.relationType}</Tag>
-                              <Tag>distance: {s.distance}</Tag>
+                              <Tag color={relationColors.COMPLEMENTS}>{t.nodeType}</Tag>
+                              <Text>{t.count} node(s)</Text>
                             </Space>
                           </Card>
                         ))
                       ) : (
                         <Empty description="No affected skills" image={Empty.PRESENTED_IMAGE_SIMPLE} />
                       )}
+                      {impact.edgeBreakdown.length > 0 && (
+                        <>
+                          <Text strong style={{ display: 'block', margin: '12px 0 8px', fontSize: 13 }}>
+                            Edge Breakdown
+                          </Text>
+                          {impact.edgeBreakdown.map((e) => (
+                            <Card key={e.edgeType} size="small" style={{ marginBottom: 4 }}>
+                              <Space wrap>
+                                <Tag color={relationColors[e.edgeType] ?? 'default'}>{e.edgeType}</Tag>
+                                <Text style={{ fontSize: 12 }}>{e.usageCount} edge(s)</Text>
+                                {typeof e.avgWeight === 'number' && (
+                                  <Tag color="cyan">avg weight: {e.avgWeight.toFixed(2)}</Tag>
+                                )}
+                              </Space>
+                            </Card>
+                          ))}
+                        </>
+                      )}
                     </div>
                   ) : <Empty description="No impact data" image={Empty.PRESENTED_IMAGE_SIMPLE} />,
                 },
                 {
                   key: 'substitutes',
-                  label: 'Substitutes',
+                  label: <Space><ForkOutlined />Substitutes{substitutes ? ` (${substitutes.total})` : ''}</Space>,
                   children: substitutes ? (
                     <div>
+                      {substituteGraph && substituteGraph.nodes.length > 1 && (
+                        <div style={{ marginBottom: 12 }}>
+                          <GraphChart
+                            nodes={substituteGraph.nodes}
+                            edges={substituteGraph.edges}
+                            onNodeClick={openNodeDetail}
+                            layout="force"
+                          />
+                          <Text type="secondary" style={{ fontSize: 11 }}>
+                            Substitute graph — EXTENDS-siblings sharing parents. Click any node for details.
+                          </Text>
+                        </div>
+                      )}
+                      {substitutes.sharedParents.length > 0 && (
+                        <Alert
+                          type="info"
+                          message={
+                            <span>
+                              Sharing {substitutes.sharedParents.length} parent(s):{' '}
+                              {substitutes.sharedParents.map((p) => String(p.name || p.id)).join(', ')}
+                            </span>
+                          }
+                          showIcon
+                          style={{ marginBottom: 12 }}
+                        />
+                      )}
                       {substitutes.substitutes.length > 0 ? (
-                        substitutes.substitutes.map((s, i) => (
-                          <Card key={i} size="small" style={{ marginBottom: 4 }}>
+                        substitutes.substitutes.map((s) => (
+                          <Card key={s.id} size="small" style={{ marginBottom: 4 }}>
                             <Space direction="vertical" size={4}>
                               <Space>
-                                <Link onClick={() => goToGraph(s.skillId)}>{s.skillName}</Link>
-                                <Tag color="blue">similarity: {(s.similarity * 100).toFixed(0)}%</Tag>
+                                <Link onClick={() => openNodeDetail(s.id)}>{shortName(s)}</Link>
+                                <Tag color="blue">EXTENDS-sibling</Tag>
+                                {s.category && <Tag>{String(s.category)}</Tag>}
                               </Space>
-                              <div>
-                                {s.sharedTools.length > 0 && (
-                                  <span>Shared tools: {s.sharedTools.join(', ')} </span>
-                                )}
-                                {s.sharedConcepts.length > 0 && (
-                                  <span>Shared concepts: {s.sharedConcepts.join(', ')}</span>
-                                )}
-                              </div>
                             </Space>
                           </Card>
                         ))
@@ -336,6 +523,14 @@ const SkillExplorer: React.FC = () => {
           <Empty description="Search for a skill to explore its relationships" image={Empty.PRESENTED_IMAGE_SIMPLE} />
         </Card>
       )}
+
+      <NodeDetail
+        node={detailNode}
+        open={detailOpen}
+        onClose={() => setDetailOpen(false)}
+        onRenamed={() => { if (detailNode) openNodeDetail(detailNode.id); }}
+        projectId={projectId}
+      />
     </div>
   );
 };

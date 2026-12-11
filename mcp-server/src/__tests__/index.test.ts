@@ -389,6 +389,69 @@ describe('MCP Server tool parameter mapping - Analysis tools', () => {
   });
 });
 
+describe('MCP Server knowledge-base write tools', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFetchResponse({});
+  });
+
+  test('create_node POSTs JSON to /api/v1/graph/nodes', async () => {
+    mockFetchResponse({ id: 'Skill:skill:x', name: 'X' });
+
+    const url = new URL('/api/v1/graph/nodes', BACKEND_URL);
+    await fetch(url.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ id: 'Skill:skill:x', type: 'Skill', name: 'X', projectId: 'kb1' }),
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/v1/graph/nodes'),
+      expect.objectContaining({ method: 'POST' }),
+    );
+    const opts = mockFetch.mock.calls[0][1] as RequestInit;
+    expect(JSON.parse(opts.body as string)).toMatchObject({ id: 'Skill:skill:x', type: 'Skill' });
+  });
+
+  test('delete_node DELETEs /api/v1/graph/nodes/{id} with projectId query', async () => {
+    const url = new URL('/api/v1/graph/nodes/Skill:skill:x', BACKEND_URL);
+    url.searchParams.set('projectId', 'kb1');
+    await fetch(url.toString(), { method: 'DELETE', headers: { Accept: 'application/json' } });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/v1/graph/nodes/Skill:skill:x?projectId=kb1'),
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  test('create_relation POSTs edge JSON to /api/v1/graph/edges', async () => {
+    const url = new URL('/api/v1/graph/edges', BACKEND_URL);
+    await fetch(url.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ sourceId: 'a', targetId: 'b', type: 'DEPENDS_ON', strength: 'strong' }),
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/v1/graph/edges'),
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  test('delete_relation DELETEs /api/v1/graph/edges with query params', async () => {
+    const url = new URL('/api/v1/graph/edges', BACKEND_URL);
+    url.searchParams.set('sourceId', 'a');
+    url.searchParams.set('targetId', 'b');
+    url.searchParams.set('type', 'DEPENDS_ON');
+    await fetch(url.toString(), { method: 'DELETE', headers: { Accept: 'application/json' } });
+
+    const calledUrl = mockFetch.mock.calls[0][0] as string;
+    expect(calledUrl).toContain('/api/v1/graph/edges');
+    expect(calledUrl).toContain('sourceId=a');
+    expect(calledUrl).toContain('type=DEPENDS_ON');
+  });
+});
+
 describe('MCP Server tool-endpoint consistency', () => {
   const toolEndpointMap: Record<string, string> = {
     'get_graph_stats': '/api/v1/graph/stats',
@@ -398,6 +461,7 @@ describe('MCP Server tool-endpoint consistency', () => {
     'find_shortest_path': '/api/v1/graph/nodes/path',
     'find_call_chain': '/api/v1/graph/nodes/callchain',
     'export_graph': '/api/v1/graph/export',
+    'import_skills': '/api/v1/skills/import',
     'find_skill_dependencies': '/api/v1/skills/',
     'find_skill_conflicts': '/api/v1/skills/',
     'find_skill_complements': '/api/v1/skills/',
@@ -416,10 +480,25 @@ describe('MCP Server tool-endpoint consistency', () => {
     'jni_interaction': '/api/v1/graph/jni-interaction',
     'class_hierarchy': '/api/v1/graph/hierarchy',
     'string_intelligence': '/api/v1/graph/strings-intel',
+    'list_versions': '/api/v1/graph/versions',
+    'list_version_apis': '/api/v1/graph/version-apis',
+    'get_api_timeline': '/api/v1/graph/api-timeline',
+    'create_node': '/api/v1/graph/nodes',
+    'update_node': '/api/v1/graph/nodes',
+    'delete_node': '/api/v1/graph/nodes/',
+    'create_relation': '/api/v1/graph/edges',
+    'delete_relation': '/api/v1/graph/edges',
   };
 
-  test('all 26 tools have endpoint mappings defined', () => {
-    expect(Object.keys(toolEndpointMap)).toHaveLength(26);
+  test('all 34 tools have endpoint mappings defined', () => {
+    expect(Object.keys(toolEndpointMap)).toHaveLength(34);
+  });
+
+  test('knowledge-base write tools map to valid graph API paths', () => {
+    const writeTools = ['create_node', 'update_node', 'delete_node', 'create_relation', 'delete_relation'];
+    for (const tool of writeTools) {
+      expect(toolEndpointMap[tool]).toMatch(/^\/api\/v1\/graph\//);
+    }
   });
 
   test('analysis tools map to valid graph API paths', () => {

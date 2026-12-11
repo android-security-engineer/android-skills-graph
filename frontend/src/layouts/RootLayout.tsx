@@ -44,7 +44,7 @@ const RootLayout: React.FC = () => {
             whiteSpace: 'nowrap',
           }}
         >
-          Code Graph
+          Skills Graph
         </span>
         <Menu
           mode="horizontal"

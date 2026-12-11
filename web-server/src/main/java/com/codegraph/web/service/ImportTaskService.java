@@ -1,5 +1,6 @@
 package com.codegraph.web.service;
 
+import com.codegraph.model.CrossKbLink;
 import com.codegraph.model.SkillGraph;
 import com.codegraph.store.GraphStore;
 import com.codegraph.web.entity.ImportJob;
@@ -83,6 +84,7 @@ public class ImportTaskService implements DisposableBean {
                 : importer.importFromFile(new File(filePath));
             graphStore.importNodes(graph.nodes(), job.getProjectId());
             graphStore.importEdges(graph.edges(), job.getProjectId());
+            materializeCrossKbLinks(job.getProjectId(), graph);
             job.setStatus(ImportJob.ImportStatus.COMPLETED);
             job.setNodeCount(graph.nodes().size());
             job.setEdgeCount(graph.edges().size());
@@ -93,5 +95,31 @@ public class ImportTaskService implements DisposableBean {
         }
         job.setCompletedAt(Instant.now());
         jobRepo.save(job);
+    }
+
+    /**
+     * Materialises any cross-KB links the import declared (relations with a {@code target_project}).
+     * Both endpoints must already exist — a link to a node in a not-yet-imported KB is skipped, not
+     * an error, so import order across knowledge bases is forgiving.
+     */
+    private void materializeCrossKbLinks(String sourceProjectId, SkillGraph graph) {
+        if (graph.crossKbLinks() == null || graph.crossKbLinks().isEmpty()) return;
+        int created = 0;
+        for (CrossKbLink link : graph.crossKbLinks()) {
+            var result = graphStore.linkNodesAcrossKnowledgeBases(
+                sourceProjectId, link.sourceId(),
+                link.targetProjectId(), link.targetId(),
+                link.type(), link.description());
+            if (result != null) {
+                created++;
+            } else {
+                log.warn("Cross-KB link skipped (endpoint missing): {} -[{}]-> {}:{}",
+                    link.sourceId(), link.type(), link.targetProjectId(), link.targetId());
+            }
+        }
+        if (created > 0) {
+            log.info("Materialised {}/{} cross-KB links for project '{}'",
+                created, graph.crossKbLinks().size(), sourceProjectId);
+        }
     }
 }
